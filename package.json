@@ -1,0 +1,16 @@
+{
+    "name": "lucent-nsh",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "format": "prettier --write \"src/**/*.{ts,tsx}\" nsh.json package.json tsconfig.json src/tsconfig.json",
+        "format:check": "prettier --check \"src/**/*.{ts,tsx}\""
+    },
+    "dependencies": {
+        "lucide": "^0.511.0"
+    },
+    "devDependencies": {
+        "prettier": "^3.5.3"
+    }
+}

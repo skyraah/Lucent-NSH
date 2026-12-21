@@ -1,0 +1,7 @@
+{
+    "name": "Lucent NSH",
+    "id": "io.lucent.nsh",
+    "version": "0.1.0",
+    "build": 1,
+    "entry": "src/App.tsx"
+}

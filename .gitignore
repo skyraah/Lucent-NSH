@@ -1,0 +1,10 @@
+.nsh/
+src/.nsh/
+target/
+dist/
+node_modules/
+.idea/
+*.tgz
+*.log
+.DS_Store
+Thumbs.db

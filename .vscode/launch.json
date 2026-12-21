@@ -1,0 +1,55 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Lucent Showcase (nsh run)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "nsh run",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PATH": "${env:LOCALAPPDATA}\\nsh\\bin;${env:PATH}"
+            }
+        },
+        {
+            "name": "Lucent Showcase (Auto-Reload + FPS)",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "nsh run --auto-reload --fps -v",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PATH": "${env:LOCALAPPDATA}\\nsh\\bin;${env:PATH}"
+            }
+        },
+        {
+            "name": "NSH Test: Headless Suite",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "nsh test",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PATH": "${env:LOCALAPPDATA}\\nsh\\bin;${env:PATH}"
+            }
+        },
+        {
+            "name": "NSH Test: Windows Headless",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "nsh test --target windows --headless",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PATH": "${env:LOCALAPPDATA}\\nsh\\bin;${env:PATH}"
+            }
+        },
+        {
+            "name": "NSH Type Check",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "nsh check",
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PATH": "${env:LOCALAPPDATA}\\nsh\\bin;${env:PATH}"
+            }
+        }
+    ]
+}

@@ -1,0 +1,5 @@
+node_modules
+.nsh
+src/.nsh
+assets
+package-lock.json
