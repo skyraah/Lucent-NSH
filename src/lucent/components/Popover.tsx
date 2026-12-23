@@ -1,5 +1,3 @@
-/** 锚定触发器的浮动面板：基于同窗口 AnchoredOverlay 渲染 glass-strong 表面，保留实时背景模糊与边缘避让。 */
-
 import {
     split,
     type Bounds,
@@ -25,7 +23,7 @@ export interface PopoverProps {
     closeOnPressOutside?: boolean;
     /** 自定义锚点视图引用，未传时默认锚定触发器。 */
     anchor?: ViewRef | null;
-    /** 玻璃面板内部的内容内边距，默认 `12`。 */
+    /** 面板内容区内边距，默认 `12`。 */
     padding?: number;
     trigger?: JSX.Element;
     children?: JSX.Element;
@@ -41,7 +39,6 @@ export interface PopoverProps {
     testID?: string;
 }
 
-/** 锚定触发器的 `glass-strong` 浮动面板，从触发点缩放展开。 */
 export function Popover(props: PopoverProps): JSX.Element {
     const [own] = split(props, [
         "open",
@@ -75,10 +72,10 @@ export function Popover(props: PopoverProps): JSX.Element {
     });
     let triggerRef: ViewRef | undefined;
 
-    const setOpen = (next: boolean, reason: OpenChangeReason) => {
+    function setOpen(next: boolean, reason: OpenChangeReason): void {
         openState.setValue(next);
         own.onOpenChange?.({ open: next, reason });
-    };
+    }
 
     return (
         <>
@@ -91,6 +88,7 @@ export function Popover(props: PopoverProps): JSX.Element {
                 onToggle={() => setOpen(!openState.value(), "triggerPress")}
             />
 
+            {/* AnchoredOverlay 内部使用无 anchor 的同窗口 Overlay，保留 Windows Direct2D 下的实时背景模糊。 */}
             <AnchoredOverlay
                 open={openState.value()}
                 getAnchorRef={() => own.anchor ?? triggerRef}

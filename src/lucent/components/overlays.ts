@@ -11,7 +11,7 @@ export {
     type MenuProps,
     type MenuSeparatorProps,
     type SubmenuProps,
-} from "./Menu";
+} from "./menu";
 export { Popover, type PopoverProps } from "./Popover";
 export { Tooltip, type TooltipProps } from "./Tooltip";
 export {
@@ -25,4 +25,4 @@ export {
     type ToastItemData,
     type ToastProps,
     type ToastTone,
-} from "./Toaster";
+} from "./toaster";

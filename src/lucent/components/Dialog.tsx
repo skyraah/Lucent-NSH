@@ -1,5 +1,3 @@
-/** 居中模态对话框：基于 nsh/base Dialog 实现焦点陷阱与关闭交互，表面采用 glass-strong 材质。 */
-
 import {
     computed,
     createAnimatedValue,
@@ -40,49 +38,39 @@ export interface DialogProps {
     onCancel?: () => void;
     title?: string | JSX.Element;
     description?: string | JSX.Element;
-    /** 标题左侧可选图标（20px）。 */
     icon?: LucideIconNode;
-    /** 语义色调，`"danger"` 将前导图标染成 `danger`。 */
+    /** 设为 `"danger"` 时将标题前导图标染成危险色。 */
     tone?: DialogTone;
     footer?: JSX.Element;
     children?: JSX.Element;
-    /** 预设最大宽度（`"sm"` 360 / `"md"` 440 / `"lg"` 560）或自定义数值（pt），默认 `"md"`。 */
+    /** 预设最大宽度（`sm` 360 / `md` 440 / `lg` 560）或自定义数值（pt），默认 `"md"`。 */
     size?: DialogSize | number;
     /** 是否允许 Escape / 返回键关闭，默认 `true`。 */
     closeOnEscape?: boolean;
-    /** 是否允许点击 scrim 遮罩关闭，默认 `true`。 */
+    /** 是否允许点击遮罩关闭，默认 `true`。 */
     closeOnBackdropPress?: boolean;
     /** 触控平台上是否允许下滑关闭。 */
     closeOnSwipe?: boolean;
     /** 打开时是否将焦点移到对话框内第一个控件，默认 `true`。 */
     autoFocus?: boolean;
-    /** 是否在标题栏右上角显示关闭图标按钮，默认 `false`。 */
+    /** 是否在标题栏右上角显示关闭按钮，默认 `false`。 */
     showCloseButton?: boolean;
     role?: "dialog" | "alertdialog";
     accessibilityLabel?: string;
     accessibilityDescription?: string;
     class?: string;
     style?: StyleProp<ViewStyle>;
-    /** 附加到纯压暗 scrim 遮罩（无模糊）的 Tailwind 类名。 */
     backdropClass?: string;
-    /** 附加到 scrim 遮罩的内联样式覆盖。 */
     backdropStyle?: StyleProp<ViewStyle>;
     testID?: string;
     backdropTestID?: string;
 }
 
-/**
- * 居中模态对话框，提供焦点陷阱、遮罩压暗与平滑缩放动效。
- *
- * 基于 `nsh/base` `Dialog` 与 Lucent `glass-strong` 表面渲染。
- */
 export function Dialog(props: DialogProps): JSX.Element {
     const lucent = useLucent();
     const [own, rest] = split(props, [
         "open",
         "onOpenChange",
-        "onOpen",
-        "onClose",
         "onCancel",
         "title",
         "description",
@@ -96,17 +84,18 @@ export function Dialog(props: DialogProps): JSX.Element {
         "accessibilityDescription",
         "class",
         "style",
-        "backdropClass",
         "backdropStyle",
         "testID",
-        "backdropTestID",
     ]);
 
-    // 单一原生 UI 线程进度值（0 隐藏偏移态 → 1 居中展开态），使弹窗首帧即可平滑入场与离场。
+    // 新挂载的弹窗禁止用 CSS transition + requestAnimationFrame 驱动入场：Windows Direct2D
+    // 在首帧切换 transitionProperty 会跳过动画导致内容闪现。这里改用单个原生 UI 线程动画值
+    // 同步插值 opacity、translateY 与 scale，确保打开和关闭首帧都能平滑过渡。
     const progress = createAnimatedValue(0);
     const animTranslateY = progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
     const animScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] });
 
+    // 用 prevOpen 守卫开关边沿，防止主题切换或文案更新引发 effect 重跑时重复播放入退场动画。
     let prevOpen = false;
 
     effect(() => {
@@ -147,7 +136,8 @@ export function Dialog(props: DialogProps): JSX.Element {
         backgroundColor: lucent.theme().colors.scrim,
     }));
 
-    // 外层容器铺满宿主层并设 box-none：居中并四边留 24px 视口安全边距，同时卡片外点击穿透到遮罩。
+    // 外层弹窗容器铺满视口并留 24px 安全边距；必须设 pointerEvents: "box-none"，
+    // 否则卡片外的透明留白会截获点击事件，导致点击空白区无法穿透到 scrim 遮罩触发关闭。
     const outerPopupStyle = computed<ViewStyle>(() => ({
         width: "100%",
         height: "100%",
@@ -184,10 +174,10 @@ export function Dialog(props: DialogProps): JSX.Element {
         };
     });
 
-    const closeFromButton = () => {
+    function closeFromButton(): void {
         own.onCancel?.();
         own.onOpenChange?.({ open: false, reason: "cancel" });
-    };
+    }
 
     return (
         <BaseDialog
@@ -197,12 +187,8 @@ export function Dialog(props: DialogProps): JSX.Element {
             accessibilityLabel={resolvedAccessibilityLabel()}
             accessibilityDescription={resolvedAccessibilityDescription()}
             testID={own.testID}
-            backdropTestID={own.backdropTestID}
-            backdropClass={own.backdropClass}
             backdropStyle={[backdropStyle(), own.backdropStyle]}
             style={outerPopupStyle()}
-            onOpen={own.onOpen}
-            onClose={own.onClose}
             onCancel={own.onCancel}
             onOpenChange={own.onOpenChange}
         >

@@ -74,21 +74,14 @@ export function NavigationPage() {
                 description="underline 形态的 2px track-active 指示条在切换时前缘先行、后缘滞后 ~50ms 跟随。"
             >
                 <Card variant="surface" padding={0} style={{ overflow: "hidden" }}>
-                    <View
-                        style={{
-                            borderBottomWidth: 1,
-                            borderBottomColor: lucent.theme().colors.line,
-                            paddingHorizontal: lucent.theme().spacing[4],
-                        }}
-                    >
-                        <Tabs
-                            testID="nav-tabs-underline"
-                            items={TAB_ITEMS}
-                            value={activeTab()}
-                            onChange={(v) => activeTab.set(v)}
-                            variant="underline"
-                        />
-                    </View>
+                    <Tabs
+                        testID="nav-tabs-underline"
+                        items={TAB_ITEMS}
+                        value={activeTab()}
+                        onChange={(v) => activeTab.set(v)}
+                        variant="underline"
+                        style={{ paddingHorizontal: lucent.theme().spacing[4] }}
+                    />
                     <View style={{ padding: lucent.theme().spacing[4], gap: 6 }}>
                         <Text
                             testID="nav-tab-content"

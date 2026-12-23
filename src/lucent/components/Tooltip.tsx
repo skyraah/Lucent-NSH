@@ -1,5 +1,3 @@
-/** 紧凑型提示气泡：包裹模式基于同窗口 AnchoredOverlay 渲染 8px 模糊的 glass-strong 表面，支持 500ms 延迟、300ms 预热与单实例互斥。 */
-
 import {
     cleanup,
     computed,
@@ -32,9 +30,8 @@ import { useControllable } from "../internal/useControllable";
 import { useLucent, useTooltipCoordinator } from "../theme";
 
 export interface TooltipProps {
-    /** 提示内容；传入时包裹 `children` 作触发器，省略时直接渲染气泡供原生 `tooltip={...}` 插槽使用。 */
+    /** 提示内容；传入时包裹 `children` 作为触发器，省略时直接渲染气泡供原生 `tooltip={...}` 插槽使用。 */
     content?: string | JSX.Element;
-    /** 提示文案旁的可选快捷键提示（`kbd` 等宽字阶）。 */
     shortcut?: string;
     open?: boolean | null;
     defaultOpen?: boolean;
@@ -42,7 +39,7 @@ export interface TooltipProps {
     align?: Align;
     offset?: number;
     margin?: number;
-    /** 悬停延迟毫秒数（默认 `500`，连续悬停 300ms 内预热免延迟）。 */
+    /** 悬停延迟毫秒数，默认 `500`；上一气泡刚关闭的 300ms 预热窗口内免延迟。 */
     delay?: number;
     disabled?: boolean;
     onOpenChange?: (event: { open: boolean; reason: OpenChangeReason }) => void;
@@ -50,29 +47,18 @@ export interface TooltipProps {
     onClose?: () => void;
     class?: string;
     style?: StyleProp<ViewStyle>;
-    /** 包裹触发器外层容器的样式覆盖（默认按内容自适应宽度，侧边栏等占满列宽场景可覆盖）。 */
+    /** 触发器外层包裹容器样式；默认按内容宽度收缩，侧边栏等占满列宽的场景可在此覆盖。 */
     wrapperStyle?: StyleProp<ViewStyle>;
     testID?: string;
     children?: JSX.Element | string;
 }
 
-/**
- * 根据提示气泡弹出方位计算入场与退场位移缩放变换。
- *
- * @param placement - 气泡相对触发器的弹出方位。
- */
 function enterTransform(placement: Placement): ViewStyle["transform"] {
     const vec = shiftVectorForPlacement(placement);
     if (vec.x !== 0) return [{ translateX: vec.x }, { scale: 0.96 }];
     return [{ translateY: vec.y }, { scale: 0.96 }];
 }
 
-/**
- * Lucent 紧凑型提示气泡，支持触发器包裹与原生插槽模式。
- *
- * 包裹模式基于同窗口 `AnchoredOverlay` 渲染 8px 模糊玻璃表面，
- * 支持 500ms 悬停延迟、300ms 预热与全局单实例互斥。
- */
 export function Tooltip(props: TooltipProps): JSX.Element {
     const lucent = useLucent();
     const coordinator = useTooltipCoordinator();
@@ -101,49 +87,54 @@ export function Tooltip(props: TooltipProps): JSX.Element {
 
     const placement = computed<Placement>(() => own.placement ?? "top");
 
-    const renderBubbleSurface = (body: JSX.Element | string | undefined, hidden = false) => (
-        <GlassSurface
-            variant="tooltip"
-            elevation="md"
-            radius="sm"
-            transmit={false}
-            class={own.class}
-            style={[
-                {
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 6,
-                    paddingHorizontal: 8,
-                    paddingVertical: 4,
-                },
-                own.style,
-                hidden ? { visibility: "hidden" } : undefined,
-            ]}
-        >
-            <If when={typeof body === "string"} else={body as JSX.Element}>
-                <Text
-                    style={lucent.textStyle("caption", {
-                        color: lucent.theme().colors.ink,
-                        numberOfLines: 1,
-                    })}
-                >
-                    {body as string}
-                </Text>
-            </If>
-            <If when={Boolean(own.shortcut)}>
-                <Text
-                    style={lucent.textStyle("kbd", {
-                        color: lucent.theme().colors.inkTertiary,
-                        numberOfLines: 1,
-                    })}
-                >
-                    {own.shortcut as string}
-                </Text>
-            </If>
-        </GlassSurface>
-    );
+    function renderBubbleSurface(
+        body: JSX.Element | string | undefined,
+        hidden = false,
+    ): JSX.Element {
+        return (
+            <GlassSurface
+                variant="tooltip"
+                elevation="md"
+                radius="sm"
+                transmit={false}
+                class={own.class}
+                style={[
+                    {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                    },
+                    own.style,
+                    hidden ? { visibility: "hidden" } : undefined,
+                ]}
+            >
+                <If when={typeof body === "string"} else={body as JSX.Element}>
+                    <Text
+                        style={lucent.textStyle("caption", {
+                            color: lucent.theme().colors.ink,
+                            numberOfLines: 1,
+                        })}
+                    >
+                        {body as string}
+                    </Text>
+                </If>
+                <If when={Boolean(own.shortcut)}>
+                    <Text
+                        style={lucent.textStyle("kbd", {
+                            color: lucent.theme().colors.inkTertiary,
+                            numberOfLines: 1,
+                        })}
+                    >
+                        {own.shortcut as string}
+                    </Text>
+                </If>
+            </GlassSurface>
+        );
+    }
 
-    // 包裹模式：通过同窗口 AnchoredOverlay 渲染，保证 Windows Direct2D 下 8px 背景模糊完整生效。
+    // 包裹模式：用同窗口 AnchoredOverlay 渲染，保证 Windows Direct2D 下 8px 背景模糊完整生效。
     if (own.content !== undefined) {
         const openState = useControllable<boolean>({
             value: () =>
@@ -157,19 +148,23 @@ export function Tooltip(props: TooltipProps): JSX.Element {
 
         const isOpen = computed<boolean>(() => (own.disabled ? false : openState.value()));
 
-        const clearOpenTimer = () => {
+        function clearOpenTimer(): void {
             if (openTimer !== null) {
                 clearTimeout(openTimer);
                 openTimer = null;
             }
-        };
+        }
 
-        const openNow = (reason: OpenChangeReason) => {
+        // 跨触发器切换时由 coordinator 协调打断旧气泡并防重叠：
+        // - 移出旧触发器时 release 只把旧实例从 active 移入 exiting，保留 150ms 淡出并续期 300ms 预热窗口；
+        // - 新触发器在预热期内免延迟调用 claim，协调器会同步触发旧实例（包括正在淡出的实例）的 onDisplace；
+        // - onDisplace 将 animateExit 设为 false，AnchoredOverlay 会立即中止淡出并卸载节点，避免两只气泡叠在一起。
+        //   若旧实例已处于淡出态（stillOpen 为 false），不再重复派发 onOpenChange({ open: false })。
+        function openNow(reason: OpenChangeReason): void {
             clearOpenTimer();
             if (own.disabled) return;
             animateExit.set(true);
             coordinator.claim(myId, () => {
-                // 被相邻 Tooltip 抢占时立即打断退场或关闭，避免屏幕上同时出现两个气泡；已关闭仅在淡出时不重复派发 onOpenChange。
                 clearOpenTimer();
                 const stillOpen = isOpen();
                 animateExit.set(false);
@@ -179,9 +174,9 @@ export function Tooltip(props: TooltipProps): JSX.Element {
             });
             openState.setValue(true);
             own.onOpenChange?.({ open: true, reason });
-        };
+        }
 
-        const closeNow = (reason: OpenChangeReason, instant = false) => {
+        function closeNow(reason: OpenChangeReason, instant = false): void {
             clearOpenTimer();
             const wasOpen = isOpen();
             animateExit.set(!instant);
@@ -190,7 +185,7 @@ export function Tooltip(props: TooltipProps): JSX.Element {
             coordinator.markWarm();
             openState.setValue(false);
             own.onOpenChange?.({ open: false, reason });
-        };
+        }
 
         effect(() => {
             if (own.disabled) {
@@ -222,7 +217,7 @@ export function Tooltip(props: TooltipProps): JSX.Element {
             coordinator.finishExit(myId);
         });
 
-        const handleMouseEnter = () => {
+        function handleMouseEnter(): void {
             if (own.disabled) return;
             clearOpenTimer();
             const delayMs = own.delay ?? 500;
@@ -234,11 +229,11 @@ export function Tooltip(props: TooltipProps): JSX.Element {
                 openTimer = null;
                 openNow("hover");
             }, delayMs);
-        };
+        }
 
-        const handleMouseLeave = () => {
+        function handleMouseLeave(): void {
             closeNow("hover", false);
-        };
+        }
 
         return (
             <>
@@ -250,7 +245,7 @@ export function Tooltip(props: TooltipProps): JSX.Element {
                     onMouseEnter={handleMouseEnter}
                     onMouseLeave={handleMouseLeave}
                     onFocusIn={() => {
-                        // 仅在键盘导航聚焦时显示提示，避免鼠标点击触发器获得焦点时误弹出。
+                        // 仅在键盘导航聚焦时弹出，避免鼠标点击触发器获得焦点时误触发提示。
                         if (!own.disabled && inputModality() === "keyboard") openNow("focus");
                     }}
                     onFocusOut={() => closeNow("focus", false)}
@@ -283,13 +278,14 @@ export function Tooltip(props: TooltipProps): JSX.Element {
         );
     }
 
-    // 插槽兼容模式：供外部直接传给原生 `tooltip={...}` 属性时使用。
+    // 插槽兼容模式：委托 nsh/base 的 Tooltip，供外部直接传给原生 tooltip={...} 属性。
+    // 被其他 Tooltip 抢占时通过 visibility: "hidden" 隐藏气泡，避免强行卸载打乱宿主插槽状态。
     const displaced = signal(false);
 
-    const claimActive = () => {
+    function claimActive(): void {
         displaced.set(false);
         coordinator.claim(myId, () => displaced.set(true));
-    };
+    }
 
     if (own.defaultOpen || own.open === true) {
         claimActive();
@@ -317,6 +313,7 @@ export function Tooltip(props: TooltipProps): JSX.Element {
         };
     });
 
+    // 起止两态均通过 enterTransform 保持相同的 transform 步骤序列（translate + scale），避免退场跳帧。
     const startingStyle = computed<ViewStyle>(() => {
         const t = lucent.theme();
         if (t.reducedMotion) return { opacity: 0 };

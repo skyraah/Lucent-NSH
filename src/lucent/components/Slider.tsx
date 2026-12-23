@@ -1,5 +1,3 @@
-/** Lucent 滑动条，基于 `nsh/base` `Slider` 薄封装并叠加抓取放大与拖拽速度拉伸。 */
-
 import {
     computed,
     signal,
@@ -26,16 +24,16 @@ export interface SliderProps {
     defaultValue?: number;
     min?: number;
     max?: number;
-    /** 步长（默认 `1`，设为 `0` 表示连续取值）。 */
+    /** 步长，默认 `1`；设为 `0` 表示连续取值。 */
     step?: number;
     orientation?: "horizontal" | "vertical";
     onChange?: (value: number) => void;
     /** 拖动松手或按键步进结束时触发一次。 */
     onChangeEnd?: (value: number) => void;
     label?: string;
-    /** 在标签右侧实时展示当前数值。 */
+    /** 在标签右侧实时展示当前数值；传入 `label` 时默认开启。 */
     showValue?: boolean;
-    /** 自定义数值展示格式（默认 `String(v)`）。 */
+    /** 自定义数值展示格式，默认取整后转字符串。 */
     formatValue?: (value: number) => string;
     disabled?: boolean;
     /** 透传给底层 `nsh/base` `Slider` 的 ref。 */
@@ -46,14 +44,15 @@ export interface SliderProps {
     accessibilityLabel?: string;
 }
 
-/**
- * 渲染基于 `nsh/base` `Slider` 封装的滑动条，支持抓取放大与拖拽速度拉伸。
- * 使用 4px 轨道与 16px 圆形滑块（1:1 跟手），抓住时放大至 1.2 倍并显示 `focus-halo`。
- */
 export function Slider(props: SliderProps): JSX.Element {
     const lucent = useLucent();
-    const minVal = () => props.min ?? 0;
-    const maxVal = () => props.max ?? 100;
+    function minVal(): number {
+        return props.min ?? 0;
+    }
+
+    function maxVal(): number {
+        return props.max ?? 100;
+    }
     const axis = props.orientation ?? "horizontal";
 
     const valueState = useControllable<number>({
@@ -69,7 +68,10 @@ export function Slider(props: SliderProps): JSX.Element {
 
     const currentValue = valueState.value;
 
-    const handleSliderChange = (raw: SliderValue) => {
+    // 速度拉伸同时接受两条输入：外层触摸事件直接喂入指针坐标，
+    // 桌面鼠标或键盘步进触发 `BaseSlider.onChange` 时则按 trackLength 将值增量折算为像素/秒，
+    // 保证任意输入路径下快速拖动滑块都能产生一致的沿轴拉伸。垂直轴向上值增大，因此速度取负。
+    function handleSliderChange(raw: SliderValue): void {
         const next = Array.isArray(raw) ? raw[1] : raw;
         valueState.setValue(next);
         grabbed.set(true);
@@ -90,33 +92,33 @@ export function Slider(props: SliderProps): JSX.Element {
         lastValueTime = now;
 
         props.onChange?.(next);
-    };
+    }
 
-    const handleSliderChangeEnd = (raw: SliderValue) => {
+    function handleSliderChangeEnd(raw: SliderValue): void {
         const next = Array.isArray(raw) ? raw[1] : raw;
         grabbed.set(false);
         lastValueTime = 0;
         dragStretch.release();
         props.onChangeEnd?.(next);
-    };
+    }
 
-    const handleTouchStart = (e: GestureResponderEvent) => {
+    function handleTouchStart(e: GestureResponderEvent): void {
         if (props.disabled) return;
         grabbed.set(true);
         dragStretch.reset();
         dragStretch.updatePosition(e.pageX, e.pageY, e.timestamp);
-    };
+    }
 
-    const handleTouchMove = (e: GestureResponderEvent) => {
+    function handleTouchMove(e: GestureResponderEvent): void {
         if (props.disabled || !grabbed()) return;
         dragStretch.updatePosition(e.pageX, e.pageY, e.timestamp);
-    };
+    }
 
-    const handleTouchEnd = () => {
+    function handleTouchEnd(): void {
         grabbed.set(false);
         lastValueTime = 0;
         dragStretch.release();
-    };
+    }
 
     const indicatorStyle = computed<ViewStyle>(() => ({
         height: axis === "horizontal" ? 4 : "100%",
@@ -130,6 +132,8 @@ export function Slider(props: SliderProps): JSX.Element {
         backgroundColor: lucent.theme().colors.trackActive,
     }));
 
+    // 抓取放大（1 + 0.2 × force）与速度拉伸直接乘在同一个 scaleX/scaleY 步骤上，避免 transform 步骤数变化导致过渡跳帧；
+    // 抓住期间走 fast 曲线保持跟手响应，松手后切回主题弹簧让光晕与形变一起回弹。
     const thumbStyle = computed<ViewStyle>(() => {
         const t = lucent.theme();
         const isGrabbed = grabbed() && !props.disabled;

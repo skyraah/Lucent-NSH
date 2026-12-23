@@ -1,4 +1,6 @@
 import { describe, expect, open, test } from "nsh/test";
+import { aimsAtSubmenu } from "./menu/submenuAim";
+import { MenuHighlightController } from "./menu/MenuHighlightController";
 
 describe("Lucent Overlays", () => {
     test("Dialog opens with glass-strong surface, scrim backdrop, reducedTransparency fallback, and closes cleanly", async () => {
@@ -23,7 +25,7 @@ describe("Lucent Overlays", () => {
         expect(bodyLayout!.y).toBeLessThan(450);
 
         // 遮罩使用浅色 scrim（无模糊）
-        expect(app.viewStyle("id:test-dialog-backdrop")?.backgroundColor).toBe("#2125222e");
+        expect(app.viewStyle("id:test-dialog-backdrop")?.backgroundColor).toBe("#0f172a26");
 
         await app.press("id:test-dialog-close");
         expect(app.texts()).not.toContain("Dialog Body Content");
@@ -111,6 +113,112 @@ describe("Lucent Overlays", () => {
         await app.hover("id:menu-item-delete");
         await app.press("id:menu-item-delete");
         expect(app.texts()).toContain("event:delete");
+    });
+
+    test("Menu highlight tracks submenu row accurately and fades out over non-hoverable regions", async () => {
+        const app = await open("./overlays.fixture.tsx", {
+            platform: "windows",
+            width: 960,
+            height: 640,
+            colorScheme: "light",
+            clock: {},
+        });
+
+        await app.press("id:btn-open-menu");
+
+        const labelBox = app.layout("id:menu-label-actions");
+        const copyBox = app.layout("id:menu-item-copy");
+        const submenuBox = app.layout("id:menu-item-submenu");
+        expect(labelBox).not.toBeNull();
+        expect(copyBox).not.toBeNull();
+        expect(submenuBox).not.toBeNull();
+        expect(copyBox!.y).toBeGreaterThan(labelBox!.y);
+        expect(submenuBox!.y).toBeGreaterThan(copyBox!.y);
+
+        // 悬停普通菜单项：高亮条亮起
+        await app.hover("id:menu-item-copy");
+        expect(app.viewStyle("id:test-menu-highlight")?.opacity).toBe(1);
+
+        // 悬停子菜单触发行：高亮条保持可见且与子菜单行对齐
+        await app.hover("id:menu-item-submenu");
+        expect(app.viewStyle("id:test-menu-highlight")?.opacity).toBe(1);
+
+        // 移入分组标题、分隔线或禁用项等不可 hover 区域时，高亮条应原地淡出而不是停在旧项或跳回第一项
+        await app.hover("id:menu-label-actions");
+        expect(app.viewStyle("id:test-menu-highlight")?.opacity).toBe(0);
+
+        await app.hover("id:menu-item-copy");
+        expect(app.viewStyle("id:test-menu-highlight")?.opacity).toBe(1);
+        await app.hover("id:menu-separator");
+        expect(app.viewStyle("id:test-menu-highlight")?.opacity).toBe(0);
+
+        await app.hover("id:menu-item-delete");
+        expect(app.viewStyle("id:test-menu-highlight")?.opacity).toBe(1);
+        await app.hover("id:menu-item-disabled");
+        expect(app.viewStyle("id:test-menu-highlight")?.opacity).toBe(0);
+    });
+
+    test("aimsAtSubmenu detects diagonal movement toward right or flipped-left submenu and rejects vertical or away motion", () => {
+        const rightSubmenu = { x: 240, y: 100, width: 180, height: 120 };
+        // 右侧子菜单：斜向朝向子菜单左边缘（含上下 4px 缓冲）应命中预测锥
+        expect(aimsAtSubmenu({ x: 160, y: 120 }, { x: 200, y: 150 }, rightSubmenu)).toBe(true);
+        expect(aimsAtSubmenu({ x: 160, y: 120 }, { x: 220, y: 190 }, rightSubmenu)).toBe(true);
+        expect(aimsAtSubmenu({ x: 160, y: 100 }, { x: 240, y: 97 }, rightSubmenu)).toBe(true);
+        expect(aimsAtSubmenu({ x: 160, y: 220 }, { x: 240, y: 223 }, rightSubmenu)).toBe(true);
+        // 垂直向下或向左远离应判定离开预测锥
+        expect(aimsAtSubmenu({ x: 160, y: 120 }, { x: 160, y: 160 }, rightSubmenu)).toBe(false);
+        expect(aimsAtSubmenu({ x: 160, y: 120 }, { x: 140, y: 140 }, rightSubmenu)).toBe(false);
+        // 陡峭偏离到子菜单底部之外也应判定离开预测锥
+        expect(aimsAtSubmenu({ x: 160, y: 120 }, { x: 180, y: 260 }, rightSubmenu)).toBe(false);
+
+        const leftSubmenu = { x: 20, y: 100, width: 180, height: 120 };
+        // 翻转到左侧的子菜单：斜向朝向其右边缘 (x = 200) 应命中预测锥，向右远离应拒绝
+        expect(aimsAtSubmenu({ x: 260, y: 120 }, { x: 220, y: 160 }, leftSubmenu)).toBe(true);
+        expect(aimsAtSubmenu({ x: 260, y: 120 }, { x: 280, y: 140 }, leftSubmenu)).toBe(false);
+    });
+
+    test("MenuHighlightController defers switching inside submenu aim triangle and switches immediately when leaving it", async () => {
+        const ctrl = new MenuHighlightController();
+        ctrl.setRect("sub", { x: 0, y: 64, width: 180, height: 32 });
+        ctrl.setRect("next", { x: 0, y: 96, width: 180, height: 32 });
+
+        let closed = false;
+        ctrl.setActive("sub");
+        ctrl.setOpenSubmenu("sub", { x: 240, y: 100, width: 180, height: 120 }, () => {
+            closed = true;
+        });
+
+        // 从触发行斜向经过下方项朝子菜单移动：命中预测锥，不立刻抢走高亮也不关闭子菜单
+        ctrl.recordPointer({ x: 160, y: 120 });
+        ctrl.handlePointerHover("next", { x: 200, y: 150 });
+        expect(ctrl.activeId).toBe("sub");
+        expect(closed).toBe(false);
+
+        // 中途手抖 1px 往回偏：回溯到稳定锚点，仍保持在预测锥内不误关子菜单
+        ctrl.handlePointerHover("next", { x: 199, y: 151 });
+        expect(ctrl.activeId).toBe("sub");
+        expect(closed).toBe(false);
+
+        // 指针明确转向远离子菜单：偏离预测锥，立刻关闭子菜单并切到目标项
+        ctrl.handlePointerHover("next", { x: 180, y: 160 });
+        expect(ctrl.activeId).toBe("next");
+        expect(closed).toBe(true);
+
+        // 再次展开并命中预测锥，停顿超过宽限时长 (150ms) 后自动切到目标项
+        closed = false;
+        ctrl.setActive("sub");
+        ctrl.setOpenSubmenu("sub", { x: 240, y: 100, width: 180, height: 120 }, () => {
+            closed = true;
+        });
+        ctrl.recordPointer({ x: 160, y: 120 });
+        ctrl.handlePointerHover("next", { x: 200, y: 150 });
+        expect(ctrl.activeId).toBe("sub");
+        expect(closed).toBe(false);
+
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        expect(ctrl.activeId).toBe("next");
+        expect(closed).toBe(true);
+        ctrl.dispose();
     });
 
     test("Popover and Tooltip open cleanly and render expected content", async () => {

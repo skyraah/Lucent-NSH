@@ -46,7 +46,7 @@ describe("Lucent Inputs Components", () => {
         }
 
         expect(app.viewStyle("id:tf-main-box")?.backgroundColor).toBe("#ffffffff");
-        expect(app.viewStyle("id:tf-main-box")?.borderColors?.[0]).toBe("#888c88ff");
+        expect(app.viewStyle("id:tf-main-box")?.borderColors?.[0]).toBe("#c6cdd6ff");
         expect(app.texts()).toContain("Used as folder name");
 
         await app.type("id:tf-main", "Haytham");
@@ -55,7 +55,7 @@ describe("Lucent Inputs Components", () => {
 
         // 切换错误态后边框转为 danger，下方错误文案替换辅助说明
         await app.press("id:btn-toggle-error");
-        expect(app.viewStyle("id:tf-main-box")?.borderColors?.[0]).toBe("#aa3239ff");
+        expect(app.viewStyle("id:tf-main-box")?.borderColors?.[0]).toBe("#c46262ff");
         expect(app.texts()).toContain("Name is required");
     });
 
@@ -171,7 +171,7 @@ describe("Lucent Inputs Components", () => {
         expect(widthAfter).toBe(widthBefore);
 
         const selStyle = app.viewStyle("id:tg-multi-neoforge-face");
-        expect(selStyle?.backgroundColor).toBe("#b0eebf8c");
+        expect(selStyle?.backgroundColor).toBe("#548c7016");
         expect(selStyle?.boxShadow?.some((s) => s.inset)).toBe(true);
 
         expect(app.texts()).toContain("single:list");
@@ -210,7 +210,7 @@ describe("Lucent Navigation & Layout Components", () => {
         // Windows 125% DPI 下 2pt 会对齐到 2 物理像素（1.6pt），保留像素取整容差
         expect(indHeight).toBeGreaterThanOrEqual(1.5);
         expect(indHeight).toBeLessThanOrEqual(2.5);
-        expect(app.viewStyle("id:tabs-main-indicator")?.backgroundColor).toBe("#579766ff");
+        expect(app.viewStyle("id:tabs-main-indicator")?.backgroundColor).toBe("#639c7fff");
 
         const x0 = app.layout("id:tabs-main-indicator")?.x ?? 0;
 
@@ -236,7 +236,7 @@ describe("Lucent Navigation & Layout Components", () => {
 
         await app.press("id:demo-sidebar-item-settings");
         expect(app.texts().some((t) => t.includes("sb:settings"))).toBe(true);
-        expect(app.viewStyle("id:demo-sidebar-item-settings")?.backgroundColor).toBe("#b0eebf8c");
+        expect(app.viewStyle("id:demo-sidebar-item-settings")?.backgroundColor).toBe("#548c7016");
 
         await expect(app.press("id:demo-sidebar-item-locked")).rejects.toMatchObject({
             code: "ERR_NSH_TEST_DISABLED",
@@ -272,16 +272,17 @@ describe("Lucent Navigation & Layout Components", () => {
         await app.clock?.runFor(400);
         expect(app.shows("id:disc-body")).toBe(false);
 
-        // 切换深色模式后校验主题色与夜晚 -40 光学字重仅偏移一次（500->460、600->560）
+        // 切换深色模式后校验主题色与深色字体族切换（-40 光学减细已烘焙在深色字体整百档位，fontWeight 保持 500）
         await app.press("id:btn-toggle-theme");
         expect(app.viewStyle("id:demo-sidebar")?.backgroundColor).toBe("#0c0f0dff");
         expect(app.viewStyle("id:tabs-main-indicator")?.backgroundColor).toBe("#57715bff");
-        expect(app.spanStyle("id:tabs-main >> text:Overview").fontWeight).toBe(460);
-        expect(app.spanStyle("id:demo-sidebar-item-home >> text:Home").fontWeight).toBe(460);
+        expect(app.spanStyle("id:tabs-main >> text:Overview").fontWeight).toBe(500);
+        expect(app.spanStyle("id:tabs-main >> text:Overview").fontFamily).toContain("Lucent Geist");
+        expect(app.spanStyle("id:demo-sidebar-item-home >> text:Home").fontWeight).toBe(500);
         expect(app.spanStyle("id:disc-advanced-trigger >> text:JVM Arguments").fontWeight).toBe(
-            460,
+            500,
         );
-        expect(app.spanStyle("id:seg-mode >> text:Day").fontWeight).toBe(460);
-        expect(app.spanStyle("id:tg-s-list >> text:List").fontWeight).toBe(460);
+        expect(app.spanStyle("id:seg-mode >> text:Day").fontWeight).toBe(500);
+        expect(app.spanStyle("id:tg-s-list >> text:List").fontWeight).toBe(500);
     });
 });

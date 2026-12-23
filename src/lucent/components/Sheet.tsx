@@ -1,5 +1,3 @@
-/** 贴边抽屉面板：封装 nsh/base Sheet 提供滑入滑出、焦点陷阱与底部拖拽手势，将 glass-strong 材质直接施加在面板壳体上以包裹 grabber。 */
-
 import {
     computed,
     shadersAvailable,
@@ -27,19 +25,19 @@ export interface SheetProps {
     defaultOpen?: boolean;
     /** 抽屉滑入的屏幕边缘，默认 `"right"`。 */
     side?: SheetSide;
-    /** 左右抽屉宽度（默认 `240`）或上下抽屉的可选高度。 */
+    /** 左右抽屉的宽度（默认 `240`）或上下抽屉的高度。 */
     size?: number;
     title?: string | JSX.Element;
     description?: string | JSX.Element;
     footer?: JSX.Element;
-    /** 是否在标题栏显示关闭图标按钮，默认 `false`。 */
+    /** 是否在标题栏显示关闭按钮，默认 `false`。 */
     showCloseButton?: boolean;
-    /** 是否在底部抽屉顶部显示拖拽握把（底部默认 `true`，其余方向默认 `false`）。 */
+    /** 是否显示顶部拖拽握把；底部抽屉默认 `true`，其余方向默认 `false`。 */
     grabber?: boolean;
     grabberAccessibilityLabel?: string | null;
     closeOnEscape?: boolean;
     closeOnBackdropPress?: boolean;
-    /** 是否允许底部抽屉下滑关闭；底部默认 `true`，其余方向默认 `false`。 */
+    /** 是否允许滑动关闭；底部抽屉默认 `true`，其余方向默认 `false`。 */
     closeOnSwipe?: boolean;
     /** 打开时是否将焦点移到抽屉内第一个控件，默认 `true`。 */
     autoFocus?: boolean;
@@ -60,11 +58,6 @@ export interface SheetProps {
     children?: JSX.Element;
 }
 
-/**
- * 贴边抽屉面板，支持四向滑入、焦点陷阱与底部拖拽关闭。
- *
- * 基于 `nsh/base` `Sheet` 与 Lucent `glass-strong` 表面构建。
- */
 export function Sheet(props: SheetProps): JSX.Element {
     const lucent = useLucent();
     const [own, rest] = split(props, [
@@ -81,7 +74,6 @@ export function Sheet(props: SheetProps): JSX.Element {
         "onCancel",
         "class",
         "style",
-        "backdropClass",
         "backdropStyle",
         "testID",
         "children",
@@ -96,7 +88,8 @@ export function Sheet(props: SheetProps): JSX.Element {
     const showGrabber = computed<boolean>(() =>
         own.grabber !== undefined ? own.grabber : side() === "bottom",
     );
-    // 无顶部 grabber 的抽屉内容区与外壳等大，默认走 WGSL 物理像素 IGN 抖动底色膜。
+    // 只有不带顶部 grabber 的抽屉，内容区才会完整覆盖外壳，适合叠加 WGSL 物理像素 IGN 抖动底色膜与边缘高光环；
+    // 带 grabber 时抖动底色膜无法包住外部 grabber 节点，会露出顶边色差断层，因此回退到常规玻璃着色。
     const useDitherTint = computed<boolean>(
         () =>
             !showGrabber() &&
@@ -110,6 +103,7 @@ export function Sheet(props: SheetProps): JSX.Element {
         return typeof own.title === "string" ? own.title : undefined;
     });
 
+    // 只圆化朝向视口内侧的两个角，贴边侧保持直角避免边缘与屏幕边界之间出现漏缝。
     const sheetCornerRadii = computed<ViewStyle>(() => {
         const s = side();
         const r = lucent.theme().radii.xl;
@@ -150,7 +144,8 @@ export function Sheet(props: SheetProps): JSX.Element {
         }),
     );
 
-    // 玻璃材质直接画在 BaseSheet 的 popupStyle 上，确保底部抽屉的 grabber 位于玻璃内部而非悬空透出 backdrop。
+    // 玻璃材质必须直接挂在 BaseSheet 的 popupStyle 外壳上，不能放到内容子节点里：
+    // BaseSheet 会把 grabber 渲染在内容区上方，若材质下沉到内容区，grabber 会悬空透出背后的遮罩。
     const popupGlassStyle = computed<ViewStyle>(() => {
         const s = side();
         const dither = useDitherTint();
@@ -199,10 +194,10 @@ export function Sheet(props: SheetProps): JSX.Element {
         backgroundColor: lucent.theme().colors.scrim,
     }));
 
-    const closeFromButton = () => {
+    function closeFromButton(): void {
         own.onCancel?.();
         own.onOpenChange?.({ open: false, reason: "cancel" });
-    };
+    }
 
     const isTransmitEnabled = computed<boolean>(
         () => lucent.theme().mode === "dark" && !lucent.theme().reducedTransparency,
@@ -237,7 +232,6 @@ export function Sheet(props: SheetProps): JSX.Element {
                 ) : undefined
             }
             accessibilityLabel={resolvedAccessibilityLabel()}
-            backdropClass={own.backdropClass}
             backdropStyle={[backdropStyle(), own.backdropStyle]}
             popupClass={own.class}
             popupStyle={[popupGlassStyle(), own.style]}

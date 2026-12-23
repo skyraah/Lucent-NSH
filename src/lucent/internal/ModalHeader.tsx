@@ -1,10 +1,8 @@
-// 对话框与抽屉共用的顶部标题栏：支持可选前导图标、标题、说明文案与右上角关闭按钮。
-
 import { X } from "lucide";
 import { Text, View, type JSX } from "nsh";
+import { IconButton } from "../components/button";
 import { Icon, type LucideIconNode } from "../icons";
 import { useLucent } from "../theme";
-import { IconButton } from "../components/IconButton";
 
 export interface ModalHeaderProps {
     title?: string | JSX.Element;
@@ -17,7 +15,6 @@ export interface ModalHeaderProps {
     onClose: () => void;
 }
 
-/** 对话框与抽屉共用的顶部标题栏，支持前导图标、标题、说明与右上角关闭按钮。 */
 export function ModalHeader(props: ModalHeaderProps): JSX.Element {
     const lucent = useLucent();
 

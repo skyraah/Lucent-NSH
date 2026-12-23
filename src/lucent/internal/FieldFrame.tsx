@@ -1,35 +1,27 @@
-// 表单字段外壳与输入控件框样式计算：供 TextField 与 Select 复用标签、双层焦点/错误光晕与底部提示。
-
 import { computed, Text, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import { stateTransition } from "../force";
 import {
     DISABLED_OPACITY,
+    hexAlpha,
     LUCENT_RADII,
     LUCENT_SIZES,
     LUCENT_SPACING,
+    scaleHexAlpha,
     useLucent,
+    type LucentFocusStyle,
     type LucentTheme,
 } from "../theme";
 
 export type ControlFieldSize = "sm" | "md" | "lg";
 
-/**
- * 将表单控件尺寸档位映射为标准高度（pt）。
- *
- * @param size - 控件尺寸档位（`"sm"` / `"md"` / `"lg"`）
- */
+const INNER_GLOW_OPACITY = 0.35;
+
 export function getControlFieldHeight(size: ControlFieldSize): number {
     if (size === "sm") return LUCENT_SIZES.controlSm;
     if (size === "lg") return LUCENT_SIZES.controlLg;
     return LUCENT_SIZES.controlMd;
 }
 
-/**
- * 计算输入型控件框的公共表面、边框、焦点/错误双层光晕与过渡样式。
- *
- * @param theme - 当前主题快照
- * @param options - 点亮态、错误态、禁用态与圆角配置
- */
 export function controlFieldBoxStyle(
     theme: LucentTheme,
     options: {
@@ -37,21 +29,43 @@ export function controlFieldBoxStyle(
         error: boolean;
         disabled: boolean;
         radius?: number;
+        focusStyle?: LucentFocusStyle;
+        focusColor?: string;
+        focusEffect?: boolean;
     },
 ): ViewStyle {
     const { lit, error, disabled } = options;
+    const look: LucentFocusStyle = options.focusStyle ?? "ring";
+    const effectiveLit = lit && options.focusEffect !== false;
+    const customColor = look === "custom" ? options.focusColor : undefined;
+    const tone = customColor ?? theme.colors.focus;
+    const focusHalo = customColor
+        ? scaleHexAlpha(customColor, hexAlpha(theme.colors.focusHalo))
+        : theme.colors.focusHalo;
+    const strong = error ? theme.colors.danger : tone;
+    const halo = error ? theme.colors.dangerSoft : focusHalo;
+
     const borderColor = error
         ? theme.colors.danger
-        : lit
-          ? theme.colors.focus
+        : effectiveLit
+          ? tone
           : theme.colors.lineControl;
 
-    // 仅在聚焦或展开时展开外环与 4px 光晕，失焦错误态只保留 1px danger 边框与 shadowXs。
-    const boxShadow = lit
-        ? error
-            ? `0 0 0 1px ${theme.colors.danger}, 0 0 0 4px ${theme.colors.dangerSoft}`
-            : `0 0 0 1px ${theme.colors.focus}, 0 0 0 4px ${theme.colors.focusHalo}`
-        : theme.elevation.shadowXs;
+    // 仅在聚焦或展开时展开聚焦外环或柔光；失焦错误态只保留 1px danger 边框与基础阴影。
+    let boxShadow: string = theme.elevation.shadowXs;
+    if (effectiveLit) {
+        if (look === "ring") {
+            boxShadow = `0 0 0 1px ${strong}, 0 0 0 4px ${halo}`;
+        } else {
+            const innerGlow = scaleHexAlpha(strong, INNER_GLOW_OPACITY);
+            boxShadow = `0 0 10px 1px ${halo}, inset 0 0 4px 0 ${innerGlow}`;
+        }
+    }
+
+    const transition =
+        look !== "ring" && theme.reducedMotion
+            ? { transitionProperty: "none" as const, transitionDuration: 0 }
+            : stateTransition("fast", "border-color, box-shadow, background-color");
 
     return {
         gap: LUCENT_SPACING[2],
@@ -61,7 +75,7 @@ export function controlFieldBoxStyle(
         borderColor,
         borderRadius: options.radius ?? LUCENT_RADII.md,
         boxShadow,
-        ...stateTransition("fast", "border-color, box-shadow, background-color"),
+        ...transition,
     };
 }
 
@@ -76,7 +90,6 @@ export interface FieldFrameProps {
     children?: JSX.Element;
 }
 
-/** 表单字段通用外壳，负责排布顶部标签、中间输入控件与底部错误或说明文案。 */
 export function FieldFrame(props: FieldFrameProps): JSX.Element {
     const lucent = useLucent();
     const errorText = computed(() =>

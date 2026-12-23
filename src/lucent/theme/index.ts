@@ -14,6 +14,7 @@ export {
     combineShadows,
     DISABLED_OPACITY,
     focusRingStyle,
+    hexAlpha,
     LUCENT_COLORS_DARK,
     LUCENT_COLORS_LIGHT,
     LUCENT_ELEVATION_DARK,
@@ -41,6 +42,7 @@ export {
     useLucent,
     useTooltipCoordinator,
     type LucentContextValue,
+    type LucentFocusStyle,
     type LucentProviderProps,
     type TooltipCoordinator,
 } from "./LucentProvider";

@@ -1,8 +1,7 @@
-/** Lucent 滚动条、全局滚动条主题辅助函数与预置主题的 `ScrollArea` 容器。 */
-
 import {
     computed,
     Scroll,
+    split,
     type JSX,
     type ScrollProps,
     type ScrollRef,
@@ -66,13 +65,11 @@ const HORIZONTAL_TRACK_STYLE: ViewStyle = {
 };
 
 /**
- * 生成 Lucent 风格的滚动条主题配置供局部或全局使用。
+ * 生成可传入 `<Scroll scrollbar={...}>` 或全局 `Scrollbar.setTheme(...)` 的滚动条主题。
  *
- * 返回的 `ScrollbarTheme` 可传入 `<Scroll scrollbar={...}>` 或全局 `Scrollbar.setTheme(...)`。
- *
- * @param mode - 主题明暗模式（`"light"` 或 `"dark"`，默认 `"light"`）。
- * @param reducedMotion - 是否开启减弱动态效果模式，开启时省略过渡动效（默认 `false`）。
- * @param visibilityMode - 滚动条可见性策略（默认 `"hover"`）。
+ * @param mode 明暗模式，默认 `"light"`
+ * @param reducedMotion 开启后关闭滑块过渡与淡入淡出时长
+ * @param visibilityMode 滚动条可见性策略，默认 `"hover"`
  */
 export function createLucentScrollbarTheme(
     mode: LucentMode = "light",
@@ -116,11 +113,9 @@ export function createLucentScrollbarTheme(
 /**
  * 将 Lucent 滚动条主题全局应用到所有滚动与列表视图。
  *
- * 通过 `nsh/base` 的 `Scrollbar.setTheme` 注入主题；传入 `null` 可恢复平台默认滚动条。
- *
- * @param mode - 主题明暗模式，传 `null` 恢复平台默认样式（默认 `"light"`）。
- * @param reducedMotion - 是否开启减弱动态效果模式（默认 `false`）。
- * @param visibilityMode - 滚动条可见性策略（默认 `"hover"`）。
+ * @param mode 明暗模式；传入 `null` 恢复平台默认滚动条
+ * @param reducedMotion 开启后关闭滑块过渡与淡入淡出时长
+ * @param visibilityMode 滚动条可见性策略，默认 `"hover"`
  */
 export function applyLucentScrollbarTheme(
     mode: LucentMode | null = "light",
@@ -134,7 +129,6 @@ export function applyLucentScrollbarTheme(
     BaseScrollbar.setTheme(createLucentScrollbarTheme(mode, reducedMotion, visibilityMode));
 }
 
-/** 响应当前主题明暗与动效设置的基础滚动条渲染组件。 */
 function LucentScrollbarBase(props: ScrollbarProps): JSX.Element {
     const lucent = useLucent();
     const axis = props.axis ?? "vertical";
@@ -171,57 +165,36 @@ function LucentScrollbarBase(props: ScrollbarProps): JSX.Element {
     );
 }
 
-/**
- * Lucent 风格滚动条，基于 `nsh/base` 的 `Scrollbar` 薄封装并挂载静态设置入口。
- */
 export const Scrollbar: ((props: ScrollbarProps) => JSX.Element) & {
-    /**
-     * 设置全局滚动条主题，传入 `null` 或省略则恢复平台默认。
-     *
-     * @param theme - 要全局应用的滚动条主题对象，传 `null` 清除覆盖。
-     */
+    /** 设置全局滚动条主题，传入 `null` 或省略则恢复平台默认。 */
     setTheme: (theme?: ScrollbarTheme | null) => void;
 } = Object.assign(LucentScrollbarBase, {
-    /**
-     * 设置全局滚动条主题，传入 `null` 或省略则恢复平台默认。
-     *
-     * @param theme - 要全局应用的滚动条主题对象，传 `null` 清除覆盖。
-     */
-    setTheme: (theme?: ScrollbarTheme | null) => BaseScrollbar.setTheme(theme),
+    setTheme(theme?: ScrollbarTheme | null): void {
+        BaseScrollbar.setTheme(theme);
+    },
 });
 
-export interface ScrollAreaProps extends Omit<ScrollProps, "scrollbar" | "ref"> {
-    /** 滚动条显示策略（默认 `"hover"`）。 */
+export type ScrollAreaProps = Omit<ScrollProps, "scrollbar" | "ref"> & {
+    /** 滚动条显示策略，默认 `"hover"`。 */
     scrollbarMode?: ScrollbarMode;
     /** 透传给底层 `<Scroll>` 的 ref。 */
     scrollRef?: ScrollRef | ((ref: ScrollRef) => void);
-}
+};
 
-/** 预置响应式 Lucent 滚动条主题的 `<Scroll>` 便捷容器。 */
 export function ScrollArea(props: ScrollAreaProps): JSX.Element {
     const lucent = useLucent();
+    const [own, rest] = split(props, ["scrollbarMode", "scrollRef", "children"]);
     const theme = computed(() =>
         createLucentScrollbarTheme(
             lucent.mode(),
             lucent.theme().reducedMotion,
-            props.scrollbarMode ?? "hover",
+            own.scrollbarMode ?? "hover",
         ),
     );
 
     return (
-        <Scroll
-            ref={props.scrollRef}
-            testID={props.testID}
-            class={props.class}
-            style={props.style}
-            contentClass={props.contentClass}
-            contentStyle={props.contentStyle}
-            horizontal={props.horizontal}
-            scrollbar={theme()}
-            onScroll={props.onScroll}
-            onLayout={props.onLayout}
-        >
-            {props.children}
+        <Scroll {...rest} ref={own.scrollRef} scrollbar={theme()}>
+            {own.children}
         </Scroll>
     );
 }

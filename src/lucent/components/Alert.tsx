@@ -1,33 +1,31 @@
-// 嵌入页面实体表面的常驻状态提示条（不用玻璃材质，区别于浮层 toast）。
-
 import { X } from "lucide";
-import { computed, Text, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
+import { computed, split, Text, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import { Icon } from "../icons";
 import { resolveSemanticStatus, type SemanticStatusTone } from "../internal/statusTone";
 import { useLucent } from "../theme";
-import { IconButton } from "./IconButton";
+import { IconButton } from "./button";
 
 export type AlertTone = SemanticStatusTone;
 
 export interface AlertProps {
-    /** 每种色调配套独立图标，避免仅靠颜色区分状态。 */
+    /** 每种色调会匹配独立图标，避免仅靠颜色区分状态。 */
     tone?: AlertTone;
     title: string;
     description?: string;
-    /** 排在说明下方的操作区插槽。 */
+    /** 排在说明文字下方的操作区插槽。 */
     action?: JSX.Element;
     /** 传入后在右侧显示关闭按钮。 */
     onDismiss?: () => void;
-    /** 关闭按钮的无障碍名称，默认 `"Dismiss"`。 */
+    /** 关闭按钮的无障碍名称，默认为 `"Dismiss"`。 */
     dismissLabel?: string;
     class?: string;
     style?: StyleProp<ViewStyle>;
     testID?: string;
 }
 
-/** 嵌入实体表面的常驻语义状态提示条，配套图标、说明、操作区与可选关闭按钮。 */
 export function Alert(props: AlertProps): JSX.Element {
     const lucent = useLucent();
+    const [hostProps] = split(props, ["testID", "class"]);
     const look = computed(() => resolveSemanticStatus(props.tone ?? "info", lucent.theme().colors));
 
     const boxStyle = computed<ViewStyle>(() => ({
@@ -42,12 +40,7 @@ export function Alert(props: AlertProps): JSX.Element {
     }));
 
     return (
-        <View
-            testID={props.testID}
-            class={props.class}
-            role={look().role}
-            style={[boxStyle(), props.style]}
-        >
+        <View {...hostProps} role={look().role} style={[boxStyle(), props.style]}>
             <View style={{ paddingTop: 2, flexShrink: 0 }}>
                 <Icon icon={look().icon} size="md" color={look().color} />
             </View>
@@ -89,6 +82,7 @@ export function Alert(props: AlertProps): JSX.Element {
             </View>
             <If when={props.onDismiss}>
                 {(onDismiss) => (
+                    // 将 32px 关闭按钮上移 6px，使其图标中心与标题首行对齐。
                     <View style={{ transform: [{ translateY: -6 }], flexShrink: 0 }}>
                         <IconButton
                             icon={X}

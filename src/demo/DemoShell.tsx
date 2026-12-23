@@ -181,7 +181,7 @@ export function DemoShell() {
                             }}
                         >
                             <Tooltip
-                                content={isDark() ? "切换为马卡龙浅色" : "切换为莫兰迪深色"}
+                                content={isDark() ? "切换为松烟浅色" : "切换为莫兰迪深色"}
                                 placement="bottom"
                             >
                                 <Toggle
@@ -237,7 +237,7 @@ export function DemoShell() {
                                             color: c().inkTertiary,
                                         })}
                                     >
-                                        {isDark() ? "Morandi Dark · -40 字重" : "Macaron Light"}
+                                        {isDark() ? "Morandi Dark · -40 字重" : "Sage Light"}
                                     </Text>
                                     <Text
                                         style={lucent.textStyle("label", {

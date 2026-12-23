@@ -1,8 +1,7 @@
-/** Lucent 文本输入框，支持标签、说明/错误提示、前后图标与焦点光晕状态。 */
-
 import {
     computed,
     signal,
+    split,
     View,
     type InputRef,
     type InputStyle,
@@ -19,7 +18,7 @@ import {
     getControlFieldHeight,
     type ControlFieldSize,
 } from "../internal/FieldFrame";
-import { LUCENT_RADII, LUCENT_SIZES, useLucent } from "../theme";
+import { LUCENT_RADII, LUCENT_SIZES, useLucent, type LucentFocusStyle } from "../theme";
 
 export type TextFieldSize = ControlFieldSize;
 
@@ -37,9 +36,13 @@ export interface TextFieldProps {
     error?: string | boolean;
     /** 高度预设：`sm`（28px）、`md`（32px，默认）、`lg`（40px）。 */
     size?: TextFieldSize;
-    /** 输入框内前导图标，接受 Lucide 图标节点或自定义 JSX 元素。 */
+    /** 聚焦视觉样式；省略时继承 `LucentProvider` 的 `focusStyle`。 */
+    focusStyle?: LucentFocusStyle;
+    /** `focusStyle="custom"` 时的自定义聚焦色；省略时继承 `LucentProvider` 的 `focusColor`。 */
+    focusColor?: string;
+    /** 设为 `false` 时关闭聚焦边框与发光效果，默认 `true`。 */
+    focusEffect?: boolean;
     leadingIcon?: LucideIconNode | JSX.Element;
-    /** 输入框内尾部图标，接受 Lucide 图标节点或自定义 JSX 元素。 */
     trailingIcon?: LucideIconNode | JSX.Element;
     disabled?: boolean;
     readonly?: boolean;
@@ -60,12 +63,6 @@ export interface TextFieldProps {
     accessibilityLabel?: string;
 }
 
-/**
- * 根据输入框尺寸预设返回高度、圆角、水平内边距与图标尺寸。
- * 全尺寸统一使用 `md` 圆角、10px 水平内边距和 16px 图标。
- *
- * @param size - 输入框尺寸预设（`"sm"`、`"md"` 或 `"lg"`）
- */
 function sizeMetrics(size: TextFieldSize) {
     return {
         height: getControlFieldHeight(size),
@@ -75,31 +72,55 @@ function sizeMetrics(size: TextFieldSize) {
     };
 }
 
-/**
- * Lucent 文本输入框，基于 `nsh/base` 的 `Input` 薄封装。
- * 支持上方标签、下方说明或错误提示、前后图标插槽，以及聚焦时的 `focus` / `danger` 光晕。
- */
 export function TextField(props: TextFieldProps): JSX.Element {
     const lucent = useLucent();
+    const [frameProps, afterFrame] = split(props, [
+        "label",
+        "description",
+        "error",
+        "disabled",
+        "class",
+        "style",
+        "testID",
+    ]);
+    const [own, inputProps] = split(afterFrame, [
+        "size",
+        "focusStyle",
+        "focusColor",
+        "focusEffect",
+        "leadingIcon",
+        "trailingIcon",
+        "inputRef",
+        "inputClass",
+        "inputStyle",
+        "accessibilityLabel",
+        "onFocus",
+        "onBlur",
+        "onChange",
+        "onSubmit",
+    ]);
     const focused = signal(false);
 
-    const hasError = computed(() => Boolean(props.error));
-    const metrics = computed(() => sizeMetrics(props.size ?? "md"));
+    const hasError = computed(() => Boolean(frameProps.error));
+    const metrics = computed(() => sizeMetrics(own.size ?? "md"));
 
     const containerStyle = computed<ViewStyle>(() => {
         const m = metrics();
         return {
             flexDirection: "row",
-            alignItems: props.multiline ? "flex-start" : "center",
-            ...(props.multiline
+            alignItems: inputProps.multiline ? "flex-start" : "center",
+            ...(inputProps.multiline
                 ? { minHeight: m.height, paddingVertical: 6 }
                 : { height: m.height }),
             paddingHorizontal: m.paddingHorizontal,
             ...controlFieldBoxStyle(lucent.theme(), {
-                lit: focused() && !props.disabled,
+                lit: focused() && !frameProps.disabled,
                 error: hasError(),
-                disabled: Boolean(props.disabled),
+                disabled: Boolean(frameProps.disabled),
                 radius: m.radius,
+                focusStyle: own.focusStyle ?? lucent.focusStyle(),
+                focusColor: own.focusColor ?? lucent.focusColor(),
+                focusEffect: own.focusEffect,
             }),
         };
     });
@@ -111,13 +132,13 @@ export function TextField(props: TextFieldProps): JSX.Element {
         });
         return {
             flex: 1,
-            height: props.multiline ? undefined : textStyles.lineHeight,
+            height: inputProps.multiline ? undefined : textStyles.lineHeight,
             minWidth: 0,
             backgroundColor: "transparent",
             borderWidth: 0,
             padding: 0,
             ...textStyles,
-            textAlignVertical: props.multiline ? "top" : "center",
+            textAlignVertical: inputProps.multiline ? "top" : "center",
             placeholderColor: t.colors.inkTertiary,
             caretColor: t.colors.ink,
         };
@@ -125,80 +146,64 @@ export function TextField(props: TextFieldProps): JSX.Element {
 
     const iconColor = computed(() => lucent.theme().colors.inkTertiary);
 
-    const renderSlot = (slot: LucideIconNode | JSX.Element | undefined) => {
+    function renderSlot(slot: LucideIconNode | JSX.Element | undefined) {
         if (slot === undefined || slot === null || slot === false) return null;
         if (isLucideIconNode(slot)) {
             return <Icon icon={slot} size={metrics().iconSize} color={iconColor()} />;
         }
         return slot;
-    };
+    }
 
     return (
-        <FieldFrame
-            label={props.label}
-            description={props.description}
-            error={props.error}
-            disabled={props.disabled}
-            class={props.class}
-            style={props.style}
-            testID={props.testID}
-        >
+        <FieldFrame {...frameProps}>
             <View
-                testID={props.testID ? `${props.testID}-box` : undefined}
+                testID={frameProps.testID ? `${frameProps.testID}-box` : undefined}
                 style={containerStyle()}
             >
-                <If when={props.leadingIcon !== undefined}>
+                <If when={own.leadingIcon !== undefined}>
                     <View
                         style={{
                             justifyContent: "center",
                             alignItems: "center",
-                            paddingTop: props.multiline ? 2 : 0,
+                            paddingTop: inputProps.multiline ? 2 : 0,
                         }}
                     >
-                        {() => renderSlot(props.leadingIcon)}
+                        {() => renderSlot(own.leadingIcon)}
                     </View>
                 </If>
 
                 <Input
-                    ref={props.inputRef}
-                    testID={props.testID}
-                    class={props.inputClass}
-                    style={[resolvedInputStyle(), props.inputStyle]}
-                    value={props.value}
-                    defaultValue={props.defaultValue}
-                    placeholder={props.placeholder}
-                    disabled={props.disabled}
-                    readonly={props.readonly}
-                    masked={props.masked}
-                    multiline={props.multiline}
-                    maxLength={props.maxLength}
-                    autoFocus={props.autoFocus}
-                    keyboardType={props.keyboardType}
+                    {...inputProps}
+                    ref={own.inputRef}
+                    testID={frameProps.testID}
+                    class={own.inputClass}
+                    style={[resolvedInputStyle(), own.inputStyle]}
+                    disabled={frameProps.disabled}
                     accessibilityLabel={
-                        props.accessibilityLabel ?? props.label ?? props.placeholder
+                        own.accessibilityLabel ?? frameProps.label ?? inputProps.placeholder
                     }
-                    accessibilityState={{ disabled: props.disabled, invalid: hasError() }}
+                    accessibilityState={{ disabled: frameProps.disabled, invalid: hasError() }}
                     onFocus={() => {
                         focused.set(true);
-                        props.onFocus?.();
+                        own.onFocus?.();
                     }}
                     onBlur={() => {
                         focused.set(false);
-                        props.onBlur?.();
+                        own.onBlur?.();
                     }}
-                    onChange={(e) => props.onChange?.(e.value)}
-                    onSubmit={(e) => props.onSubmit?.(e.text)}
+                    onChange={(e) => own.onChange?.(e.value)}
+                    onSubmit={(e) => own.onSubmit?.(e.text)}
                 />
 
-                <If when={props.trailingIcon !== undefined}>
+                <If when={own.trailingIcon !== undefined}>
                     <View
                         style={{
                             justifyContent: "center",
                             alignItems: "center",
-                            paddingTop: props.multiline ? 2 : 0,
+                            paddingTop: inputProps.multiline ? 2 : 0,
                         }}
                     >
-                        {() => renderSlot(props.trailingIcon)}
+                        {() => renderSlot(own.trailingIcon)}
                     </View>
                 </If>
             </View>

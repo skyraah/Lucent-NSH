@@ -1,7 +1,7 @@
 import { mount, signal, Text, View } from "nsh";
 import { Bell, Copy, Folder, Settings, Trash2 } from "lucide";
 import { LucentProvider, useLucent } from "../theme";
-import { IconButton } from "./IconButton";
+import { IconButton } from "./button";
 import {
     Dialog,
     Menu,
@@ -120,7 +120,7 @@ function OverlaysHarness() {
                         </View>
                     }
                 >
-                    <MenuLabel>Actions</MenuLabel>
+                    <MenuLabel testID="menu-label-actions">Actions</MenuLabel>
                     <MenuItem
                         testID="menu-item-copy"
                         icon={Copy}
@@ -140,7 +140,7 @@ function OverlaysHarness() {
                     >
                         Auto Save
                     </MenuItem>
-                    <Submenu label="Move to" icon={Folder}>
+                    <Submenu testID="menu-item-submenu" label="Move to" icon={Folder}>
                         <MenuItem
                             testID="menu-item-archive"
                             onSelect={() => lastEvent.set("archive")}
@@ -148,7 +148,7 @@ function OverlaysHarness() {
                             Archive
                         </MenuItem>
                     </Submenu>
-                    <MenuSeparator />
+                    <MenuSeparator testID="menu-separator" />
                     <MenuItem
                         testID="menu-item-delete"
                         icon={Trash2}

@@ -13,6 +13,7 @@ import {
     Toggle,
     ToggleGroup,
     useLucent,
+    type LucentFocusStyle,
 } from "../../lucent";
 import { DemoPageContainer, DemoRow, DemoSection } from "./Section";
 
@@ -43,6 +44,7 @@ export function InputsPage() {
     const filterTags = signal<string[]>(["mods", "shaders"]);
     const density = signal("md");
     const language = signal("zh-CN");
+    const customFocusColor = signal("#3b82f6");
 
     const memoryError = () => {
         const val = Number(memoryText());
@@ -61,8 +63,42 @@ export function InputsPage() {
         >
             <DemoSection
                 title="文本框 TextField"
-                description="聚焦时显示 1px 实线边框与 4px 光晕，出错时切换为 danger 配色。"
+                description="支持 ring（实心双环）、glow（外扩散柔光 + 内发光凹槽）与 custom（自定义色柔光）三种聚焦样式，出错时切换为 danger 配色。"
             >
+                <DemoRow align="center" gap={lucent.theme().spacing[4]}>
+                    <SegmentedControl
+                        testID="inputs-focus-style"
+                        size="sm"
+                        value={lucent.focusStyle()}
+                        onChange={(v) => {
+                            const next = v as LucentFocusStyle;
+                            lucent.setFocusStyle(next);
+                            if (next === "custom" && !lucent.focusColor()) {
+                                lucent.setFocusColor(customFocusColor());
+                            }
+                        }}
+                        items={[
+                            { value: "ring", label: "Ring 实心环" },
+                            { value: "glow", label: "Glow 柔光" },
+                            { value: "custom", label: "Custom 自定义色" },
+                        ]}
+                    />
+                    <If when={lucent.focusStyle() === "custom"}>
+                        <SegmentedControl
+                            size="sm"
+                            value={customFocusColor()}
+                            onChange={(v) => {
+                                customFocusColor.set(v);
+                                lucent.setFocusColor(v);
+                            }}
+                            items={[
+                                { value: "#3b82f6", label: "蓝 Blue" },
+                                { value: "#a855f7", label: "紫 Purple" },
+                                { value: "#f59e0b", label: "琥珀 Amber" },
+                            ]}
+                        />
+                    </If>
+                </DemoRow>
                 <DemoRow align="flex-start" gap={lucent.theme().spacing[4]}>
                     <View style={{ width: 280 }}>
                         <TextField

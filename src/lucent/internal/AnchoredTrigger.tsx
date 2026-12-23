@@ -1,5 +1,3 @@
-// 锚定浮层（Menu、Popover）共用的触发器包裹层，负责防重入微任务锁、锚点引用采集与上下文注入。
-
 import { View, type Accessor, type JSX, type ViewRef } from "nsh";
 import { OverlayTriggerContext } from "../force";
 
@@ -10,19 +8,19 @@ export interface AnchoredTriggerProps {
     onRef: (ref: ViewRef) => void;
 }
 
-/** 锚定浮层触发器包裹层，负责锚点引用采集、微任务防重入锁与触发器上下文注入。 */
 export function AnchoredTrigger(props: AnchoredTriggerProps): JSX.Element {
     let triggerGuard = false;
 
-    // 外层 View 与内部 Button 可能在同一点击事件内先后触发，用微任务锁避免瞬间开关两次。
-    const toggleGuarded = () => {
+    // 外层 View 与触发器插槽内的 Button 可能在同一点击事件内先后触发，
+    // 用微任务锁去重，避免浮层在单次点击里瞬间开关两次。
+    function toggleGuarded(): void {
         if (triggerGuard) return;
         triggerGuard = true;
         queueMicrotask(() => {
             triggerGuard = false;
         });
         props.onToggle();
-    };
+    }
 
     return (
         <If when={Boolean(props.trigger)}>

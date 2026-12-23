@@ -45,9 +45,9 @@ describe("Lucent Foundation Tokens & Math", () => {
         expect(darkKeys.length).toBe(46);
         expect(darkKeys).toEqual(lightKeys);
 
-        expect(LUCENT_COLORS_LIGHT.canvas).toBe("#f6f7f6");
-        expect(LUCENT_COLORS_LIGHT.accent).toBe("#b0eebf");
-        expect(LUCENT_COLORS_LIGHT.onAccent).toBe("#133f23");
+        expect(LUCENT_COLORS_LIGHT.canvas).toBe("#f8f9fa");
+        expect(LUCENT_COLORS_LIGHT.accent).toBe("#548c70");
+        expect(LUCENT_COLORS_LIGHT.onAccent).toBe("#ffffff");
         expect(LUCENT_COLORS_LIGHT.transmit).toBe("#ffffff00");
         expect(LUCENT_COLORS_LIGHT.success).toBe(LUCENT_COLORS_LIGHT.accentText);
 
@@ -72,20 +72,26 @@ describe("Lucent Foundation Tokens & Math", () => {
         const nightUi = buildLucentTextStyle("ui", "dark");
         expect(dayUi.fontSize).toBe(13);
         expect(dayUi.lineHeight).toBe(20);
+        // 深色 -40 光学减细与等宽补偿已烘焙在深色字体族整百档位中，TextStyle 保持原始整百字重
         expect(dayUi.fontWeight).toBe(500);
-        expect(nightUi.fontWeight).toBe(460);
+        expect(nightUi.fontWeight).toBe(500);
+        expect(dayUi.fontFamily).toBe(LUCENT_FONT_STACKS.daySans);
+        expect(nightUi.fontFamily).toBe(LUCENT_FONT_STACKS.nightSans);
 
-        // 覆盖字重在深色模式下同样应用 -40 偏移，且深色字体栈优先回退到补偿字体
-        expect(buildLucentTextStyle("ui", "dark", { fontWeight: 600 }).fontWeight).toBe(560);
+        expect(buildLucentTextStyle("ui", "dark", { fontWeight: 600 }).fontWeight).toBe(600);
 
         expect(LUCENT_FONT_STACKS.daySans).toContain(LUCENT_FONT_FAMILIES.geist);
         expect(LUCENT_FONT_STACKS.nightSans).toContain(LUCENT_FONT_FAMILIES.lucentGeist);
         const symbolsIdx = LUCENT_FONT_STACKS.nightSans.indexOf(
             LUCENT_FONT_FAMILIES.lucentNotoSymbols,
         );
+        const nightNotoIdx = LUCENT_FONT_STACKS.nightSans.indexOf(
+            LUCENT_FONT_FAMILIES.lucentNotoSansSc,
+        );
         const notoIdx = LUCENT_FONT_STACKS.nightSans.indexOf(LUCENT_FONT_FAMILIES.notoSansSc);
         expect(symbolsIdx).toBeGreaterThan(-1);
-        expect(notoIdx).toBeGreaterThan(symbolsIdx);
+        expect(nightNotoIdx).toBeGreaterThan(symbolsIdx);
+        expect(notoIdx).toBeGreaterThan(nightNotoIdx);
 
         expect(LUCENT_TYPOGRAPHY.display.fontSize).toBe(40);
         expect(LUCENT_RADII.md).toBe(8);
@@ -134,7 +140,7 @@ describe("Lucent Foundation Tokens & Math", () => {
         expect(transmitGrad).toContain("#ffffff00 100%");
         const densityGrad = buildSoftRadialGradient(LUCENT_COLORS_LIGHT.density);
         expect(densityGrad).toContain("circle closest-side");
-        expect(densityGrad).toContain("#21252200 100%");
+        expect(densityGrad).toContain("#0f172a00 100%");
 
         // WGSL 抖动着色器必须在物理像素坐标计算 IGN 噪声，且圆外严格返回全透明
         expect(DITHERED_RADIAL_WGSL).toContain("struct Uniforms");
@@ -192,7 +198,7 @@ describe("Lucent Foundation Tokens & Math", () => {
 });
 
 describe("Lucent Foundation Headless Runtime Integration", () => {
-    test("registers all 5 variable fonts, switches Day/Night tokens & -40 weight shift, and renders Lucide icons", async () => {
+    test("registers all 6 variable fonts, switches Day/Night tokens & baked dark fonts, and renders Lucide icons", async () => {
         const app = await open("./foundation.fixture.tsx", {
             platform: "windows",
             width: 960,
@@ -203,15 +209,18 @@ describe("Lucent Foundation Headless Runtime Integration", () => {
 
         const familiesLine = app.texts().find((t) => t.startsWith("families:")) ?? "";
         const families = familiesLine.replace("families:", "").split("|");
-        expect(families.length).toBe(5);
+        expect(families.length).toBe(6);
         for (const fam of families) {
             expect(fam.trim().length).toBeGreaterThan(0);
         }
 
-        expect(app.viewStyle("id:fixture-root")?.backgroundColor).toBe("#f6f7f6ff");
-        expect(app.viewStyle("id:btn-toggle-mode")?.backgroundColor).toBe("#b0eebfff");
+        expect(app.viewStyle("id:fixture-root")?.backgroundColor).toBe("#f8f9faff");
+        expect(app.viewStyle("id:btn-toggle-mode")?.backgroundColor).toBe("#548c70ff");
         expect(app.spanStyle("id:heading-text >> text:Lucent Typography Heading").fontWeight).toBe(
             600,
+        );
+        expect(app.spanStyle("id:heading-text >> text:Lucent Typography Heading").fontFamily).toBe(
+            LUCENT_FONT_STACKS.daySans,
         );
         expect(app.texts()).toContain("weights:400/500/600");
         expect(app.texts().some((t) => t.startsWith("force:1|damping:25.4|"))).toBe(true);
@@ -230,7 +239,10 @@ describe("Lucent Foundation Headless Runtime Integration", () => {
         expect(app.viewStyle("id:fixture-root")?.backgroundColor).toBe("#0c0f0dff");
         expect(app.viewStyle("id:btn-toggle-mode")?.backgroundColor).toBe("#9ab69fff");
         expect(app.spanStyle("id:heading-text >> text:Lucent Typography Heading").fontWeight).toBe(
-            560,
+            600,
+        );
+        expect(app.spanStyle("id:heading-text >> text:Lucent Typography Heading").fontFamily).toBe(
+            LUCENT_FONT_STACKS.nightSans,
         );
         expect(app.texts()).toContain("weights:360/460/560");
         expect(app.texts().some((t) => t.startsWith("force:0.5|damping:36.9|"))).toBe(true);
@@ -252,14 +264,14 @@ describe("Lucent Foundation Headless Runtime Integration", () => {
             expect(app.shows("id:glass-regular-flutter-tint-shader")).toBe(true);
             expect(app.shows("id:glass-strong-flutter-tint-shader")).toBe(true);
         } else {
-            expect(app.viewStyle("id:glass-regular")?.backgroundColor).toBe("#ffffffb8");
-            expect(app.viewStyle("id:glass-strong")?.backgroundColor).toBe("#fdfefde6");
+            expect(app.viewStyle("id:glass-regular")?.backgroundColor).toBe("#ffffff9e");
+            expect(app.viewStyle("id:glass-strong")?.backgroundColor).toBe("#fcfdfccc");
         }
 
         await app.press("id:btn-toggle-transparency");
         expect(app.shows("id:glass-regular-flutter-tint-shader")).toBe(false);
-        expect(app.viewStyle("id:glass-regular")?.backgroundColor).toBe("#f9fafaff");
-        expect(app.viewStyle("id:glass-strong")?.backgroundColor).toBe("#f9fafaff");
+        expect(app.viewStyle("id:glass-regular")?.backgroundColor).toBe("#f8f9fbff");
+        expect(app.viewStyle("id:glass-strong")?.backgroundColor).toBe("#f8f9fbff");
 
         await app.press("id:btn-toggle-mode");
         expect(app.viewStyle("id:glass-regular")?.backgroundColor).toBe("#181a19ff");

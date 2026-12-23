@@ -1,5 +1,3 @@
-// 实现基于拖动速度的弹性拉伸（最高 6% × 主题受力，垂直轴收窄一半）及松手弹簧回弹。
-
 import { cleanup, computed, signal, type Accessor, type TransformStep, type ViewStyle } from "nsh";
 import { LUCENT_MOTION, useLucent } from "../theme";
 import { springTransition } from "./press";
@@ -7,25 +5,15 @@ import { springTransition } from "./press";
 /** 拖动拉伸达到最大幅度约 63%（`1 - e^-1`）时的参考速度（px/s）。 */
 export const DRAG_STRETCH_SPEED_SCALE = 1400;
 
-/** 连续超过该毫秒数未收到新速度采样时，视为手指停下并回弹归位。 */
+/** 连续超过该毫秒数未收到新的速度采样时，视为指针停住并自动回弹归位。 */
 export const DRAG_STRETCH_STOP_AFTER_MS = 90;
 
-/**
- * 计算拖动速度对应的归一化拉伸比例 `[0, 1]`（未乘以主题受力幅度）。
- *
- * @param speedPxPerSec - 瞬时拖动速度（px/s）
- */
 export function dragStretchAmountForSpeed(speedPxPerSec: number): number {
     if (!Number.isFinite(speedPxPerSec) || speedPxPerSec <= 0) return 0;
     return 1 - Math.exp(-speedPxPerSec / DRAG_STRETCH_SPEED_SCALE);
 }
 
-/**
- * 阻尼橡皮筋位移函数，超出边界后按渐近上限平滑衰减。
- *
- * @param overshoot - 超出边界的原始位移量（正负均支持）
- * @param limit - 渐近最大位移上限（须大于 0）
- */
+/** 阻尼橡皮筋位移函数，超出边界后按渐近上限 `limit` 平滑衰减。 */
 export function rubberBandOffset(overshoot: number, limit: number): number {
     if (limit <= 0 || overshoot === 0) return 0;
     const abs = Math.abs(overshoot);
@@ -36,7 +24,7 @@ export function rubberBandOffset(overshoot: number, limit: number): number {
 export interface DragStretchOptions {
     /** 限制拉伸轴向（单轴控件用 `"x"` / `"y"`，二维面板用 `"both"`），默认 `"both"`。 */
     axis?: "x" | "y" | "both";
-    /** 覆盖最大拉伸比例（默认上限 `0.06`）。 */
+    /** 覆盖最大拉伸比例（默认且封顶 `0.06`）。 */
     maxStretch?: number;
     /** 拉伸达到约 63% 时的参考速度（px/s，默认 `1400`）。 */
     speedScale?: number;
@@ -54,34 +42,14 @@ export interface DragStretchState {
 
 export interface DragStretchResult {
     readonly state: Accessor<DragStretchState>;
-    /** 响应式 `transform` 与松手弹簧回弹样式，直接应用到可拖动元素。 */
     readonly style: Accessor<ViewStyle>;
-    /**
-     * 传入瞬时拖动速度以更新拉伸形变。
-     *
-     * @param vx - 水平速度（px/s，如 `PanEvent.velocity.x`）
-     * @param vy - 垂直速度（px/s，默认 `0`）
-     */
     updateVelocity(vx: number, vy?: number): void;
-    /**
-     * 传入指针坐标，按与上次采样的时间差自动估算速度并更新拉伸。
-     *
-     * @param x - 当前水平坐标
-     * @param y - 当前垂直坐标（默认 `0`）
-     * @param timeMs - 采样时间戳（ms，省略时取 `performance.now()`）
-     */
+    /** 按与上次采样的时间差估算速度并更新拉伸；`timeMs` 省略时取 `performance.now()`。 */
     updatePosition(x: number, y?: number, timeMs?: number): void;
-    /** 结束拖动并触发弹簧回弹至原形。 */
     release(): void;
-    /** 立即清空采样历史并重置为静止状态。 */
     reset(): void;
 }
 
-/**
- * 创建基于拖动速度的弹性拉伸控制器，松手后以近临界阻尼弹簧回弹至原形。
- *
- * @param options - 拉伸轴向、最大幅度、参考速度与静止超时配置
- */
 export function useDragStretch(options: DragStretchOptions = {}): DragStretchResult {
     const lucent = useLucent();
     const axis = options.axis ?? "both";
@@ -99,31 +67,31 @@ export function useDragStretch(options: DragStretchOptions = {}): DragStretchRes
     let stopTimer: number | undefined;
     let lastSample: { x: number; y: number; t: number } | null = null;
 
-    const clearStopTimer = () => {
+    function clearStopTimer(): void {
         if (stopTimer !== undefined) {
             clearTimeout(stopTimer);
             stopTimer = undefined;
         }
-    };
+    }
 
     cleanup(clearStopTimer);
 
-    const release = () => {
+    function release(): void {
         clearStopTimer();
         lastSample = null;
         active.set(false);
         normalizedAmount.set(0);
-    };
+    }
 
-    const reset = () => {
+    function reset(): void {
         clearStopTimer();
         lastSample = null;
         active.set(false);
         normalizedAmount.set(0);
         angleDeg.set(0);
-    };
+    }
 
-    const updateVelocity = (vx: number, vy = 0) => {
+    function updateVelocity(vx: number, vy = 0): void {
         clearStopTimer();
         const ax = axis === "y" ? 0 : vx;
         const ay = axis === "x" ? 0 : vy;
@@ -146,14 +114,15 @@ export function useDragStretch(options: DragStretchOptions = {}): DragStretchRes
             angleDeg.set(0);
         }
 
+        // 手指按住但停在原地时，拖拽事件可能不再派发速度；超时后主动收回到原形，避免控件一直保持拉长状态。
         stopTimer = setTimeout(() => {
             stopTimer = undefined;
             active.set(false);
             normalizedAmount.set(0);
         }, stopAfterMs);
-    };
+    }
 
-    const updatePosition = (x: number, y = 0, timeMs?: number) => {
+    function updatePosition(x: number, y = 0, timeMs?: number): void {
         const now = timeMs ?? performance.now();
         if (lastSample) {
             const dtSec = (now - lastSample.t) / 1000;
@@ -162,7 +131,7 @@ export function useDragStretch(options: DragStretchOptions = {}): DragStretchRes
             }
         }
         lastSample = { x, y, t: now };
-    };
+    }
 
     const state = computed<DragStretchState>(() => {
         const t = lucent.theme();
@@ -172,6 +141,7 @@ export function useDragStretch(options: DragStretchOptions = {}): DragStretchRes
         const max = maxBase * t.force;
         const amount = Math.min(max, Math.max(0, normalizedAmount() * max));
         const isStretchX = axis === "x" || axis === "both";
+        // 主轴拉伸 amount，交叉轴反向收窄一半（近似保持视觉面积不变）。
         const scaleX = isStretchX ? 1 + amount : 1 - amount / 2;
         const scaleY = isStretchX ? 1 - amount / 2 : 1 + amount;
         return {
@@ -190,6 +160,8 @@ export function useDragStretch(options: DragStretchOptions = {}): DragStretchRes
         }
         const s = state();
         let transform: TransformStep[];
+        // 二维自由拖拽用“先旋转到速度方向 -> 轴向拉伸 -> 再转回原角度”，
+        // 让形变沿实际运动方向拉长，同时不给元素留下永久旋转角。
         if (axis === "both" && Math.abs(s.angleDeg) > 0.01 && s.amount > 1e-4) {
             const deg = `${s.angleDeg.toFixed(2)}deg`;
             const negDeg = `${(-s.angleDeg).toFixed(2)}deg`;
@@ -203,7 +175,8 @@ export function useDragStretch(options: DragStretchOptions = {}): DragStretchRes
             transform = [{ scaleX: s.scaleX }, { scaleY: s.scaleY }];
         }
 
-        // 松手回弹使用近临界阻尼弹簧，避免白天欠阻尼过冲把拉伸反向压扁到 1.0 以下。
+        // 松手回弹刻意固定使用近临界阻尼（夜晚弹簧参数），
+        // 避免白天欠阻尼弹簧过冲时把已拉伸的元素反向压扁到 1.0 以下。
         const transition: ViewStyle = s.active
             ? {
                   transitionProperty: "transform",

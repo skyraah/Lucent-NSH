@@ -1,17 +1,13 @@
-// 定义 Lucent 昼夜色板、排版、间距、尺寸、阴影与受力动效 token，以及主题构建工具函数。
-
 import type { TextStyle, Theme, ViewStyle } from "nsh";
 import {
     DARK_WEIGHT_SHIFT,
     LUCENT_FONT_STACKS,
     resolveFontFamily,
-    resolveFontWeight,
     type LucentFontKind,
     type LucentMode,
 } from "./fonts";
 
 export interface LucentColors {
-    // 表面层级
     canvas: string;
     surface: string;
     surfaceSubtle: string;
@@ -19,13 +15,11 @@ export interface LucentColors {
     controlHover: string;
     raised: string;
     thumb: string;
-    // 玻璃与遮罩
     glass: string;
     glassStrong: string;
     glassFallback: string;
     glassLine: string;
     scrim: string;
-    // 边线与中性叠色
     line: string;
     lineStrong: string;
     lineControl: string;
@@ -33,12 +27,10 @@ export interface LucentColors {
     trackActive: string;
     fillHover: string;
     fillPressed: string;
-    // 文字与图标
     ink: string;
     inkSecondary: string;
     inkTertiary: string;
     inkDisabled: string;
-    // 品牌强调色
     accent: string;
     accentHover: string;
     accentText: string;
@@ -46,7 +38,6 @@ export interface LucentColors {
     onAccent: string;
     focus: string;
     focusHalo: string;
-    // 语义状态色
     success: string;
     successSoft: string;
     info: string;
@@ -56,68 +47,64 @@ export interface LucentColors {
     danger: string;
     dangerSoft: string;
     onDanger: string;
-    // 陪衬装饰色（仅用于分类与装饰，不表达状态）
     glow: string;
     glowSoft: string;
     sky: string;
     skySoft: string;
     onCompanion: string;
-    // 受力反馈叠色
     density: string;
     transmit: string;
 }
 
-/** 浅色（白天马卡龙）全部 46 个语义颜色 token。 */
 export const LUCENT_COLORS_LIGHT: Readonly<LucentColors> = {
-    canvas: "#f6f7f6",
+    canvas: "#f8f9fa",
     surface: "#ffffff",
-    surfaceSubtle: "#f1f3f2",
+    surfaceSubtle: "#f2f4f7",
     control: "#ffffff",
-    controlHover: "#f7f8f7",
+    controlHover: "#f6f7f9",
     raised: "#ffffff",
     thumb: "#ffffff",
-    glass: "#ffffffb8",
-    glassStrong: "#fdfefde6",
-    glassFallback: "#f9fafa",
-    glassLine: "#2125221a",
-    scrim: "#2125222e",
-    line: "#21252214",
-    lineStrong: "#21252226",
-    lineControl: "#888c88",
-    track: "#2125221a",
-    trackActive: "#579766",
-    fillHover: "#2125220d",
-    fillPressed: "#21252217",
-    ink: "#212522",
-    inkSecondary: "#535653",
-    inkTertiary: "#626663",
-    inkDisabled: "#a3a5a3",
-    accent: "#b0eebf",
-    accentHover: "#9fe4b1",
-    accentText: "#256a3e",
-    accentSoft: "#b0eebf8c",
-    onAccent: "#133f23",
-    focus: "#418954",
-    focusHalo: "#b0eebfb2",
-    success: "#256a3e",
-    successSoft: "#b0eebf8c",
-    info: "#216190",
-    infoSoft: "#b6d5f0bf",
-    warning: "#8d5416",
-    warningSoft: "#ffdeccd9",
-    danger: "#aa3239",
-    dangerSoft: "#ffcac9cc",
+    glass: "#ffffff9e",
+    glassStrong: "#fcfdfccc",
+    glassFallback: "#f8f9fb",
+    glassLine: "#0f172a14",
+    scrim: "#0f172a26",
+    line: "#0f172a0d",
+    lineStrong: "#0f172a1a",
+    lineControl: "#c6cdd6",
+    track: "#e3e7ed",
+    trackActive: "#639c7f",
+    fillHover: "#0f172a08",
+    fillPressed: "#0f172a10",
+    ink: "#262b33",
+    inkSecondary: "#5f6875",
+    inkTertiary: "#88919f",
+    inkDisabled: "#b6bec9",
+    accent: "#548c70",
+    accentHover: "#487e63",
+    accentText: "#43745b",
+    accentSoft: "#548c7016",
+    onAccent: "#ffffff",
+    focus: "#5d9478",
+    focusHalo: "#5d947829",
+    success: "#43745b",
+    successSoft: "#548c7016",
+    info: "#5582a6",
+    infoSoft: "#5582a616",
+    warning: "#b08043",
+    warningSoft: "#b080431a",
+    danger: "#c46262",
+    dangerSoft: "#c4626216",
     onDanger: "#ffffff",
-    glow: "#fed6e8",
-    glowSoft: "#fed6e8bf",
-    sky: "#d8d9fd",
-    skySoft: "#d8d9fdb2",
-    onCompanion: "#212522",
-    density: "#2125221a",
+    glow: "#cfaab5",
+    glowSoft: "#cfaab524",
+    sky: "#9bb3c7",
+    skySoft: "#9bb3c724",
+    onCompanion: "#262b33",
+    density: "#0f172a12",
     transmit: "#ffffff00",
 };
 
-/** 深色（夜晚莫兰迪）全部 46 个语义颜色 token。 */
 export const LUCENT_COLORS_DARK: Readonly<LucentColors> = {
     canvas: "#0c0f0d",
     surface: "#151815",
@@ -173,7 +160,7 @@ export interface LucentTypographySpec {
     readonly fontWeight: number;
     readonly lineHeight: number;
     readonly letterSpacingEm: number;
-    /** 预计算好的点数（`fontSize * letterSpacingEm`），直接适配 NSH 的 `TextStyle.letterSpacing`。 */
+    /** 预计算的点数（`fontSize * letterSpacingEm`），直接适配 NSH `TextStyle.letterSpacing`。 */
     readonly letterSpacing: number;
 }
 
@@ -310,7 +297,6 @@ export const LUCENT_SIZES = {
 
 export type LucentSizeToken = keyof typeof LUCENT_SIZES;
 
-/** 控件禁用态统一不透明度。 */
 export const DISABLED_OPACITY = 0.45;
 
 export interface LucentElevation {
@@ -323,12 +309,12 @@ export interface LucentElevation {
 }
 
 export const LUCENT_ELEVATION_LIGHT: Readonly<LucentElevation> = {
-    shadowXs: "0 1px 2px #181b200f",
-    shadowSm: "0 1px 2px #181b200a, 0 2px 6px -1px #181b2012",
-    shadowMd: "0 2px 4px -1px #181b200d, 0 10px 24px -6px #181b201f",
-    shadowLg: "0 6px 12px -4px #181b2012, 0 28px 56px -16px #181b2038",
-    glassHighlight: "inset 0 1px 0 0 #ffffffd9, inset 0 0 0 1px #ffffff52",
-    sheen: "inset 0 1px 0 0 #ffffff2e",
+    shadowXs: "0 1px 2px #0f172a0a",
+    shadowSm: "0 1px 2px #0f172a08, 0 2px 6px -1px #0f172a0d",
+    shadowMd: "0 2px 4px -1px #0f172a0a, 0 10px 24px -6px #0f172a14",
+    shadowLg: "0 6px 12px -4px #0f172a0d, 0 24px 48px -14px #0f172a24",
+    glassHighlight: "inset 0 1px 0 0 #ffffffe6, inset 0 0 0 1px #ffffff66",
+    sheen: "inset 0 1px 0 0 #ffffff24",
 };
 
 export const LUCENT_ELEVATION_DARK: Readonly<LucentElevation> = {
@@ -340,7 +326,8 @@ export const LUCENT_ELEVATION_DARK: Readonly<LucentElevation> = {
     sheen: "inset 0 1px 0 0 #ffffff47",
 };
 
-/** 动效与受力常量；NSH `spring(stiffness, damping)` 使用物理阻尼系数 `c = 2 * dampingRatio * sqrt(stiffness)`（白天 25.4、夜晚 36.9）。 */
+// NSH spring(stiffness, damping) 接收的是物理阻尼系数 c = 2 * dampingRatio * sqrt(stiffness)
+// （白天 25.4 对应阻尼比 0.62、夜晚 36.9 对应 0.9），而非无量纲阻尼比。
 export const LUCENT_MOTION = {
     durationInstant: 90,
     durationFast: 150,
@@ -397,12 +384,12 @@ export interface LucentTheme {
     readonly spacing: typeof LUCENT_SPACING;
     readonly sizes: typeof LUCENT_SIZES;
     readonly motion: typeof LUCENT_MOTION;
-    /** 当前生效的受力幅度：开启 `reducedMotion` 时为 0，否则白天 1、夜晚 0.5。 */
+    /** 当前生效的受力幅度：开启 `reducedMotion` 时为 `0`，否则白天 `1`、夜晚 `0.5`。 */
     readonly force: number;
-    /** 主题本身的受力幅度（不受 `reducedMotion` 影响）：白天 1、夜晚 0.5。 */
+    /** 主题本身的基础受力幅度（不受 `reducedMotion` 影响）：白天 `1`、夜晚 `0.5`。 */
     readonly themeForce: number;
     readonly springDampingRatio: number;
-    /** NSH `spring(420, c)` 与 `Animated.spring` 使用的物理阻尼系数 `c`。 */
+    /** 物理阻尼系数 `c`，供 NSH `spring(420, c)` 与 `Animated.spring` 使用。 */
     readonly springDamping: number;
     readonly springTiming: ViewStyle["transitionTimingFunction"];
     readonly fontSans: string;
@@ -412,12 +399,6 @@ export interface LucentTheme {
     readonly reducedTransparency: boolean;
 }
 
-/**
- * 根据明暗模式与无障碍偏好组装完整的 Lucent 主题快照。
- *
- * @param mode - 当前明暗模式（`"light"` 或 `"dark"`）
- * @param options - 减少动态与减少透明度开关覆盖
- */
 export function buildLucentTheme(
     mode: LucentMode,
     options?: { reducedMotion?: boolean; reducedTransparency?: boolean },
@@ -450,11 +431,6 @@ export function buildLucentTheme(
     };
 }
 
-/**
- * 安全拼接多层 CSS `boxShadow`，自动忽略空值与假值。
- *
- * @param layers - 待拼接的阴影层列表
- */
 export function combineShadows(
     ...layers: ReadonlyArray<string | false | null | undefined>
 ): string | undefined {
@@ -464,24 +440,13 @@ export function combineShadows(
     return active.length > 0 ? active.join(", ") : undefined;
 }
 
-/**
- * 将数值钳制到 `[min, max]` 区间，当 `max < min` 时返回 `min`。
- *
- * @param value - 原始数值
- * @param min - 区间下界
- * @param max - 区间上界
- */
+/** 将数值钳制到 `[min, max]`；当 `max < min` 时返回 `min`。 */
 export function clamp(value: number, min: number, max: number): number {
     if (max < min) return min;
     return value < min ? min : value > max ? max : value;
 }
 
-/**
- * 将 `#rrggbb` / `#rrggbbaa` 色值设为指定的绝对不透明度。
- *
- * @param hex - 原始十六进制色值
- * @param opacity - 目标不透明度（`0..1`）
- */
+/** 把 `#rrggbb` / `#rrggbbaa` 色值的透明通道替换为指定绝对不透明度。 */
 export function withHexAlpha(hex: string, opacity: number): string {
     const trimmed = hex.trim();
     const match = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(trimmed);
@@ -492,12 +457,15 @@ export function withHexAlpha(hex: string, opacity: number): string {
     return `#${match[1]}${alpha}`;
 }
 
-/**
- * 将 `#rrggbb` / `#rrggbbaa` 色值的透明通道按比例缩放，供玻璃联动淡入与退场使用。
- *
- * @param hex - 原始十六进制色值
- * @param factor - 透明度缩放系数（`0..1`）
- */
+/** 读取 `#rrggbb` / `#rrggbbaa` 色值的不透明度（`0..1`）；无法解析时返回 `1`。 */
+export function hexAlpha(hex: string): number {
+    const trimmed = hex.trim();
+    const match = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.exec(trimmed);
+    if (!match) return 1;
+    return match[1] ? parseInt(match[1], 16) / 255 : 1;
+}
+
+/** 按比例缩放 `#rrggbb` / `#rrggbbaa` 色值原有的透明通道，供玻璃淡入淡出联动使用。 */
 export function scaleHexAlpha(hex: string, factor: number): string {
     const f = clamp(factor, 0, 1);
     const trimmed = hex.trim();
@@ -513,24 +481,13 @@ export function scaleHexAlpha(hex: string, factor: number): string {
     return `#${rgb}${scaled}`;
 }
 
-/**
- * 返回保留原色 RGB 通道、仅将透明度归零的色值，防止透明淡入淡出时经过黑灰中间色。
- *
- * @param color - 原始十六进制色值
- */
+/** 保留原色 RGB 通道并把透明度归零，防止透明淡入淡出经过黑色 `transparent` 产生暗边。 */
 export function transparentOf(color: string): string {
     const trimmed = color.trim();
     const match = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(trimmed);
     return match ? `#${match[1]}00` : "#00000000";
 }
 
-/**
- * 生成全库统一的键盘焦点外框样式（2px `focus` 描边、2px 外偏移）。
- *
- * @param theme - 当前主题快照
- * @param borderRadius - 可选外框圆角半径（pt）
- * @param extra - 需要合并的额外视图样式（如 `zIndex`）
- */
 export function focusRingStyle(
     theme: LucentTheme,
     borderRadius?: number,
@@ -547,11 +504,9 @@ export function focusRingStyle(
 }
 
 /**
- * 按排版 token 生成 NSH `TextStyle`，自动处理昼夜字体替换与深色 -40 字重偏移。
- *
- * @param token - 排版等级 token
- * @param mode - 当前明暗模式
- * @param overrides - 需要叠加的局部文字样式覆盖（含数字 `fontWeight` 自动减重）
+ * 按排版 token 生成 NSH `TextStyle`。
+ * 深色模式的 -40 光学减细与等宽补偿已烘焙在深色字体族的整百档位中，这里直接输出原始字重，
+ * 避免与 NSH 整百字重吸附或未来连续可变字重叠加产生双重偏移。
  */
 export function buildLucentTextStyle(
     token: LucentTypographyToken,
@@ -559,16 +514,16 @@ export function buildLucentTextStyle(
     overrides?: TextStyle,
 ): TextStyle {
     const spec = LUCENT_TYPOGRAPHY[token];
-    const baseWeight =
-        typeof overrides?.fontWeight === "number" ? overrides.fontWeight : spec.fontWeight;
     const resolvedWeight =
         overrides?.fontWeight === "normal" || overrides?.fontWeight === "bold"
             ? overrides.fontWeight
-            : typeof overrides?.fontWeight === "string" && /^\d+$/.test(overrides.fontWeight)
-              ? resolveFontWeight(Number(overrides.fontWeight), mode)
-              : resolveFontWeight(baseWeight, mode);
+            : typeof overrides?.fontWeight === "number"
+              ? clamp(Math.round(overrides.fontWeight), 100, 900)
+              : typeof overrides?.fontWeight === "string" && /^\d+$/.test(overrides.fontWeight)
+                ? clamp(Math.round(Number(overrides.fontWeight)), 100, 900)
+                : spec.fontWeight;
 
-    const style: TextStyle = {
+    return {
         fontFamily: resolveFontFamily(spec.fontKind, mode),
         fontSize: spec.fontSize,
         lineHeight: spec.lineHeight,
@@ -576,10 +531,9 @@ export function buildLucentTextStyle(
         ...overrides,
         fontWeight: resolvedWeight,
     };
-    return style;
 }
 
-/** 供 `setTheme` 使用的 NSH 主题变量映射，让原生基础控件与 Tailwind 类名保持 Lucent 昼夜配色一致。 */
+/** 供 `setTheme` 使用的 NSH 变量映射，使原生基础控件与 Tailwind 类名保持 Lucent 昼夜配色。 */
 export const LUCENT_NSH_THEME: Theme = {
     cssVars: {
         theme: {

@@ -1,5 +1,3 @@
-// 语义状态色调映射表：供 Alert、Toast、Progress 复用一致的图标、主色、淡底色与无障碍角色。
-
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide";
 import type { LucideIconNode } from "../icons";
 import type { LucentColors } from "../theme";
@@ -13,12 +11,6 @@ export interface SemanticStatusLook {
     readonly role: "alert" | "status";
 }
 
-/**
- * 将语义状态色阶映射为一致的状态图标、前景色、淡底色与无障碍角色。
- *
- * @param tone - 语义状态类型（`"success"` / `"info"` / `"warning"` / `"danger"`）
- * @param colors - 当前主题色板
- */
 export function resolveSemanticStatus(
     tone: SemanticStatusTone,
     colors: Readonly<LucentColors>,

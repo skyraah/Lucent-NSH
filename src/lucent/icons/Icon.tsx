@@ -1,9 +1,8 @@
-// 将官方 `lucide` 纯数据图标节点通过 `Path2D` 绘制到 NSH `<Canvas>`，保持恒定 1.5pt 屏幕描边。
-
 import {
     Canvas,
     computed,
     Path2D,
+    split,
     type CanvasRenderingContext2D,
     type JSX,
     type StyleProp,
@@ -11,18 +10,13 @@ import {
 } from "nsh";
 import { LUCENT_SIZES, useLucent } from "../theme";
 
-/** 兼容官方 `lucide` 的 24×24 viewBox 纯数据图标节点格式（零 DOM 依赖）。 */
+/** 兼容官方 `lucide` 的 24×24 viewBox 纯数据图标节点格式。 */
 export type LucideIconElement = readonly [
     tag: string,
     attrs: Readonly<Record<string, string | number>>,
 ];
 export type LucideIconNode = readonly LucideIconElement[];
 
-/**
- * 判断入参是否为官方 `lucide` 纯数据图标节点，用于区分图标数据与自定义 JSX 元素。
- *
- * @param value - 待检查的图标入参
- */
 export function isLucideIconNode(value: unknown): value is LucideIconNode {
     return (
         Array.isArray(value) &&
@@ -35,7 +29,6 @@ export function isLucideIconNode(value: unknown): value is LucideIconNode {
 export type LucentIconSize = "sm" | "md" | "lg";
 
 export interface IconProps {
-    /** 直接从 `"lucide"` 导入的图标节点（如 `Search`、`Check`）。 */
     icon: LucideIconNode;
     /** 预设档位（`"sm"` 14 / `"md"` 16 / `"lg"` 20）或自定义点数，默认 `"md"`。 */
     size?: LucentIconSize | number;
@@ -51,11 +44,6 @@ export interface IconProps {
 
 const LUCIDE_VIEWBOX_SIZE = 24;
 
-/**
- * 将预设尺寸档位或自定义数值解析为图标绘制边长（pt）。
- *
- * @param size - 预设档位或自定义点数
- */
 function resolveIconSize(size: LucentIconSize | number | undefined): number {
     if (typeof size === "number") return size;
     if (size === "sm") return LUCENT_SIZES.iconSm;
@@ -63,13 +51,6 @@ function resolveIconSize(size: LucentIconSize | number | undefined): number {
     return LUCENT_SIZES.iconMd;
 }
 
-/**
- * 从 SVG 图元属性表读取有限浮点数值，缺失或非法时返回回退值。
- *
- * @param attrs - SVG 图元属性表
- * @param key - 属性名
- * @param fallback - 解析失败时的默认值
- */
 function numAttr(
     attrs: Readonly<Record<string, string | number>>,
     key: string,
@@ -84,11 +65,6 @@ function numAttr(
     return fallback;
 }
 
-/**
- * 解析 SVG `polyline` / `polygon` 的 `points` 坐标序列为数字数组。
- *
- * @param raw - 原始 `points` 属性值
- */
 function parsePoints(raw: string | number | undefined): number[] {
     if (typeof raw !== "string") return [];
     const matches = raw.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi);
@@ -101,12 +77,6 @@ function parsePoints(raw: string | number | undefined): number[] {
     return nums;
 }
 
-/**
- * 将单个 Lucide SVG 图元节点转换为 `Path2D` 路径对象。
- *
- * @param tag - SVG 图元标签名（如 `"path"`、`"circle"`、`"rect"`）
- * @param attrs - 图元属性键值对
- */
 function buildPrimitivePath(
     tag: string,
     attrs: Readonly<Record<string, string | number>>,
@@ -182,16 +152,6 @@ function buildPrimitivePath(
     }
 }
 
-/**
- * 将 Lucide 图标节点直接绘制到指定 2D 画布上下文，并保持恒定屏幕描边粗细。
- *
- * @param cx - 目标 2D 绘图上下文
- * @param icon - Lucide 纯数据图标节点
- * @param width - 画布绘制区域宽度（pt）
- * @param height - 画布绘制区域高度（pt）
- * @param color - 描边与填充默认颜色
- * @param strokeWidth - 屏幕上的恒定描边粗细（pt，默认 `1.5`）
- */
 export function drawLucideIcon(
     cx: CanvasRenderingContext2D,
     icon: LucideIconNode,
@@ -214,7 +174,8 @@ export function drawLucideIcon(
     cx.scale(scale, scale);
     cx.strokeStyle = color;
     cx.fillStyle = color;
-    // 先缩放 24×24 几何路径，再按比例反向除回 lineWidth，使屏幕描边粗细始终恒定为 strokeWidth pt。
+    // 先把 24×24 路径缩放到目标尺寸，再把 lineWidth 除回 scale，
+    // 这样 14px、16px、20px 各档图标在屏幕上的物理描边始终维持 strokeWidth pt。
     cx.lineWidth = strokeWidth / scale;
     cx.lineCap = "round";
     cx.lineJoin = "round";
@@ -242,10 +203,17 @@ export function drawLucideIcon(
     cx.restore();
 }
 
-/** 将官方 `lucide` `IconNode` 绘制到 `<Canvas>`，各尺寸档位统一保持圆形端点与 1.5pt 恒定描边。 */
 export function Icon(props: IconProps): JSX.Element {
     const lucent = useLucent();
-    const px = computed(() => resolveIconSize(props.size));
+    const [own, rest] = split(props, [
+        "icon",
+        "size",
+        "color",
+        "strokeWidth",
+        "style",
+        "accessibilityLabel",
+    ]);
+    const px = computed(() => resolveIconSize(own.size));
 
     const boxStyle = computed<ViewStyle>(() => {
         const d = px();
@@ -258,23 +226,20 @@ export function Icon(props: IconProps): JSX.Element {
 
     return (
         <Canvas
-            testID={props.testID}
-            class={props.class}
-            accessible={Boolean(props.accessibilityLabel)}
-            accessibilityLabel={props.accessibilityLabel}
-            role={props.accessibilityLabel ? "image" : "none"}
-            importantForAccessibility={props.accessibilityLabel ? "yes" : "no"}
-            style={[boxStyle(), props.style]}
+            {...rest}
+            accessible={Boolean(own.accessibilityLabel)}
+            accessibilityLabel={own.accessibilityLabel}
+            role={own.accessibilityLabel ? "image" : "none"}
+            importantForAccessibility={own.accessibilityLabel ? "yes" : "no"}
+            style={[boxStyle(), own.style]}
             draw={(cx, size) => {
-                const resolvedColor = props.color ?? lucent.theme().colors.ink;
-                const resolvedStroke = props.strokeWidth ?? 1.5;
                 drawLucideIcon(
                     cx,
-                    props.icon,
+                    own.icon,
                     size.width,
                     size.height,
-                    resolvedColor,
-                    resolvedStroke,
+                    own.color ?? lucent.theme().colors.ink,
+                    own.strokeWidth ?? 1.5,
                 );
             }}
         />

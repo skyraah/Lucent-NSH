@@ -6,6 +6,9 @@ import {
     Card,
     ForceDensityMark,
     GlassSurface,
+    hexAlpha,
+    LUCENT_COLORS_DARK,
+    LUCENT_COLORS_LIGHT,
     LucentProvider,
     SegmentedControl,
     Slider,
@@ -254,7 +257,7 @@ export function ForceGlassPage() {
                                             glass
                                         </Text>
                                         <Badge tone="neutral" variant="soft">
-                                            72% · blur 20px
+                                            {`${Math.round(hexAlpha(c().glass) * 100)}% · blur 20px`}
                                         </Badge>
                                     </DemoRow>
                                     <Text
@@ -289,7 +292,7 @@ export function ForceGlassPage() {
                                             glass-strong
                                         </Text>
                                         <Badge tone="accent" variant="soft">
-                                            90% · blur 32px
+                                            {`${Math.round(hexAlpha(c().glassStrong) * 100)}% · blur 32px`}
                                         </Badge>
                                     </DemoRow>
                                     <Text
@@ -372,7 +375,7 @@ export function ForceGlassPage() {
 
             <DemoSection
                 title="昼夜性格并排对比 Day vs Night Physics"
-                description="左侧独立采用白天马卡龙参数（活泼回弹），右侧独立采用夜晚莫兰迪参数（沉静收敛）。"
+                description="左侧独立采用白天松烟浅色参数（活泼回弹），右侧独立采用夜晚莫兰迪参数（沉静收敛）。"
             >
                 <View
                     style={{
@@ -388,12 +391,12 @@ export function ForceGlassPage() {
                                 minWidth: 280,
                                 padding: 16,
                                 borderRadius: lucent.theme().radii.xl,
-                                backgroundColor: "#f6f7f6",
+                                backgroundColor: LUCENT_COLORS_LIGHT.canvas,
                             }}
                         >
                             <FeelSampleBox
                                 testID="feel-day-card"
-                                modeLabel="白天 Day · 马卡龙"
+                                modeLabel="白天 Day · 松烟浅色"
                                 modeNote="spring(420, 25.4) · 多弹一下，力道十足"
                             />
                         </View>
@@ -406,7 +409,7 @@ export function ForceGlassPage() {
                                 minWidth: 280,
                                 padding: 16,
                                 borderRadius: lucent.theme().radii.xl,
-                                backgroundColor: "#0c0f0d",
+                                backgroundColor: LUCENT_COLORS_DARK.canvas,
                             }}
                         >
                             <FeelSampleBox

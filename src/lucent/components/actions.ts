@@ -1,11 +1,15 @@
-export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
-export { IconButton, type IconButtonProps } from "./IconButton";
 export {
+    Button,
     ButtonGroup,
+    IconButton,
     SplitButton,
     type ButtonGroupItem,
     type ButtonGroupProps,
+    type ButtonProps,
+    type ButtonSize,
+    type ButtonVariant,
     type GroupVariant,
+    type IconButtonProps,
     type SplitButtonItem,
     type SplitButtonProps,
-} from "./ButtonGroup";
+} from "./button";

@@ -60,7 +60,7 @@ function FixtureView() {
             <Text testID="font-families-readout" style={lucent.textStyle("caption")}>
                 families:{LUCENT_FONT_FAMILIES.geist}|{LUCENT_FONT_FAMILIES.geistMono}|
                 {LUCENT_FONT_FAMILIES.lucentGeist}|{LUCENT_FONT_FAMILIES.lucentNotoSymbols}|
-                {LUCENT_FONT_FAMILIES.notoSansSc}
+                {LUCENT_FONT_FAMILIES.lucentNotoSansSc}|{LUCENT_FONT_FAMILIES.notoSansSc}
             </Text>
             <Text testID="force-readout" style={lucent.textStyle("caption")}>
                 force:{lucent.theme().force}|damping:{lucent.theme().springDamping}|shaders:

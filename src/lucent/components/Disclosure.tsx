@@ -1,5 +1,3 @@
-/** Lucent 折叠展开面板，基于 `nsh/base` `Collapsible` 薄封装，带弹簧展开与旋转箭头。 */
-
 import { computed, signal, Text, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import { Button as BaseButton, Collapsible as BaseCollapsible } from "nsh/base";
 import { ChevronRight } from "lucide";
@@ -25,7 +23,7 @@ export interface DisclosureProps {
     open?: boolean;
     defaultOpen?: boolean;
     onOpenChange?: (open: boolean) => void;
-    /** 是否使用 1px `line` 边框与卡片背景包裹（默认 `false`，保持透明无框行）。 */
+    /** 是否使用 1px 边框与卡片背景包裹，默认保持透明无框行。 */
     bordered?: boolean;
     disabled?: boolean;
     class?: string;
@@ -37,12 +35,6 @@ export interface DisclosureProps {
     children?: JSX.Element;
 }
 
-/**
- * Lucent 折叠展开面板，支持弹簧内容展开与旋转箭头指示。
- *
- * 基于 `nsh/base` 的 `Collapsible` 薄封装，使用主题弹簧平滑展开内容，
- * 并配合旋转的 `chevron-right` 箭头图标。
- */
 export function Disclosure(props: DisclosureProps): JSX.Element {
     const lucent = useLucent();
     const openState = useControllable<boolean>({
@@ -56,15 +48,17 @@ export function Disclosure(props: DisclosureProps): JSX.Element {
     const isDisabled = computed(() => Boolean(props.disabled));
     const isBordered = computed(() => Boolean(props.bordered));
 
-    const toggle = () => {
+    function toggle(): void {
         if (isDisabled()) return;
         const next = !isOpen();
         openState.setValue(next);
         props.onOpenChange?.(next);
-    };
+    }
 
     const headingTitle = computed(() => props.title ?? props.label);
 
+    // 箭头展开与收起走非对称时长和曲线（展开 slow/easeOut，收起约 0.7×slow/easeIn），
+    // 与内容区的弹簧展开节奏匹配，避免收起阶段显得拖沓。
     const chevronStyle = computed<ViewStyle>(() => {
         const t = lucent.theme();
         const open = isOpen();

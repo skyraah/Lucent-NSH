@@ -1,6 +1,4 @@
-/** Lucent 16px 复选框，基于 `nsh/base` `Checkbox` 薄封装并叠加受力按压反馈。 */
-
-import { computed, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
+import { computed, split, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import { Checkbox as BaseCheckbox } from "nsh/base";
 import { Check, Minus } from "lucide";
 import { stateTransition, useForcePress } from "../force";
@@ -32,12 +30,10 @@ export interface CheckboxProps {
     accessibilityLabel?: string;
 }
 
-/**
- * Lucent 16px 复选框，基于 `nsh/base` 的 `Checkbox` 薄封装。
- * 勾选时填充 `accent` + `sheen` 并使用 `focus` 边框，按压时带 `0.92` 受力缩放反馈。
- */
 export function Checkbox(props: CheckboxProps): JSX.Element {
     const lucent = useLucent();
+    const [baseProps] = split(props, ["testID", "indeterminate", "disabled"]);
+
     const checkedState = useControllable<boolean>({
         value: () => (props.checked === undefined ? undefined : Boolean(props.checked)),
         defaultValue: Boolean(props.defaultChecked),
@@ -51,13 +47,14 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
         disabled: () => Boolean(props.disabled),
     });
 
-    const handleChange = (next: boolean) => {
+    function handleChange(next: boolean): void {
         if (props.disabled) return;
         checkedState.setValue(next);
         props.onChange?.(next);
-    };
+    }
 
-    // 复选框悬停不变色、按压保留 shadowXs，视觉面与按压缩放分层避免过渡互相覆盖。
+    // 视觉盒面与按压缩放必须分节点承载：外层 `press.scaleStyle()` 负责 transform 缩放，
+    // 内层盒面只做 background-color / border-color / box-shadow 的 fast 过渡，合并到同一节点会互相覆盖 transitionProperty。
     const boxSurfaceStyle = computed<ViewStyle>(() => {
         const t = lucent.theme();
         const active = isActive();
@@ -110,7 +107,7 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
                 props.style,
             ]}
         >
-            {/* 焦点框仅包在 16×16 复选框本身，按压锚点坐标也只相对该 16px 盒计算。 */}
+            {/* 焦点框与按压坐标只包在 16×16 复选框盒本身，避免连同右侧文字一起套框或算错按压锚点。 */}
             <View
                 onTouchStartCapture={(e) => press.pressDown({ x: e.locationX, y: e.locationY })}
                 onTouchEndCapture={() => press.release()}
@@ -124,10 +121,8 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
                 style={{ marginTop: 2, flexShrink: 0 }}
             >
                 <BaseCheckbox
-                    testID={props.testID}
+                    {...baseProps}
                     checked={isChecked()}
-                    indeterminate={props.indeterminate}
-                    disabled={props.disabled}
                     invalid={props.error}
                     hitSlop={6}
                     accessibilityLabel={props.accessibilityLabel ?? props.label}

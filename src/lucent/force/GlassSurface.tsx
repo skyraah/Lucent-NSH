@@ -1,5 +1,3 @@
-// 提供 Lucent 浮动毛玻璃容器（含 WGSL 抖动底色膜、夜间指针透光与减少透明度降级）以及按压径向压痕浮层。
-
 import {
     computed,
     Shader,
@@ -36,19 +34,15 @@ const GLASS_BLUR_RADIUS: Readonly<Record<GlassVariant, number>> = {
 };
 
 export interface ResolveGlassOptions {
-    /** 底色透度与默认模糊预设（默认 `"glass"`）。 */
     variant?: GlassVariant;
     /** 覆盖模糊半径预设（例如 `glass-strong` 底色配 20px `glass` 模糊）。 */
     blur?: GlassVariant;
-    /** 外阴影档位（默认 `"md"`）。 */
     elevation?: GlassElevation;
-    /** 联动显隐进度（`0..1`，默认 `1`）。 */
+    /** 显隐进度（`0..1`，默认 `1`）；联动缩放模糊半径与底色透明通道，避免给玻璃父级套 `opacity` 破坏模糊合成。 */
     fade?: number;
-    /** 是否绘制 1px `glass-line` 外边框（默认 `true`）。 */
     bordered?: boolean;
-    /** 是否叠加 `glass-highlight` 内缘高光（默认 `true`）。 */
     highlight?: boolean;
-    /** 为 `true` 时底色与边框/内高光交由抖动着色器叠层绘制，外容器只保留模糊与外阴影。 */
+    /** 为 `true` 时底色与边框/内高光交由抖动叠层绘制，外容器只保留背景模糊与外阴影。 */
     dithered?: boolean;
 }
 
@@ -64,12 +58,6 @@ export interface ResolvedGlassStyle {
     readonly fading: boolean;
 }
 
-/**
- * 计算玻璃表面在当前主题与联动淡入进度下的底色、边框、阴影与原生 `backdropFilter`。
- *
- * @param theme - 当前主题快照
- * @param options - 玻璃档位、模糊半径、阴影、淡入进度与抖动开关
- */
 export function resolveGlassSurfaceStyle(
     theme: LucentTheme,
     options: ResolveGlassOptions = {},
@@ -99,6 +87,7 @@ export function resolveGlassSurfaceStyle(
                   : undefined;
 
     const innerHighlight = options.highlight !== false ? theme.elevation.glassHighlight : undefined;
+    // 抖动模式下内高光移到 GlassDitherRim 绘在底色膜和透光层之上，防止被叠层压暗或遮挡。
     const boxShadow =
         fade > 0.08
             ? dithered
@@ -154,9 +143,9 @@ export interface GlassDitherBackdropProps {
     testID?: string;
 }
 
-/** 绘制叠在原生 `backdropFilter` 之上的 WGSL 物理像素抖动底色膜。 */
 export function GlassDitherBackdrop(props: GlassDitherBackdropProps): JSX.Element {
     const layerStyle = computed<ViewStyle>(() => {
+        // 外容器保留透明 1px 边框占位时，叠层需外扩 -1px 覆盖边框区域，避免边缘露出一圈未抖动的细缝。
         const inset = props.bordered !== false ? -1 : 0;
         return {
             position: "absolute",
@@ -194,7 +183,6 @@ export interface GlassDitherRimProps {
     clipStyle?: ViewStyle;
 }
 
-/** 盖在抖动底色膜与透光层之上的 1px 玻璃边框和内缘高光装饰框。 */
 export function GlassDitherRim(props: GlassDitherRimProps): JSX.Element {
     const lucent = useLucent();
 
@@ -228,42 +216,32 @@ export function GlassDitherRim(props: GlassDitherRimProps): JSX.Element {
     return <View style={rimStyle()} />;
 }
 
-export interface GlassSurfaceProps extends Omit<ViewProps, "style"> {
-    /** 玻璃透度与默认模糊预设：`"glass"`（72% + 20px）、`"glass-strong"`（90% + 32px）、`"tooltip"`（90% + 8px）。 */
+export type GlassSurfaceProps = Omit<ViewProps, "style"> & {
     variant?: GlassVariant;
-    /** 可选覆盖模糊半径预设（例如 `glass-strong` 底色配 20px `glass` 模糊）。 */
+    /** 覆盖模糊半径预设（例如 `glass-strong` 底色配 20px `glass` 模糊）。 */
     blur?: GlassVariant;
-    /** 玻璃显隐进度（`0..1`，默认 `1`），在不给父级套 `opacity` 的前提下同步缩放模糊半径与底色透明度。 */
+    /** 显隐进度（`0..1`，默认 `1`），在不给父级套 `opacity` 的前提下同步缩放模糊半径与底色透明通道。 */
     fade?: number;
-    /** 外层阴影档位（默认 `"md"`）。 */
     elevation?: GlassElevation;
-    /** 圆角 token 或点数（默认 `"lg"` = 12）。 */
     radius?: LucentRadiusToken | number;
-    /** 是否开启深色模式专属的 160px 指针跟随 `transmit` 柔光，默认 `false`（仅浮层与工具面板显式开启）。 */
+    /** 是否开启深色模式专属的 160px 指针跟随透光柔光，默认 `false`（仅浮层与工具面板显式开启）。 */
     transmit?: boolean;
-    /** 覆盖透光裁切容器样式，供非对称圆角面板（如贴边抽屉）对齐边界。 */
+    /** 覆盖透光与抖动层的裁切容器样式，供非对称圆角面板（如贴边抽屉）对齐边界。 */
     transmitClipStyle?: ViewStyle;
-    /** 是否绘制 1px `glass-line` 外边框，默认 `true`。 */
     bordered?: boolean;
-    /** 是否叠加 `glass-highlight` 内缘高光，默认 `true`。 */
     highlight?: boolean;
     style?: StyleProp<ViewStyle>;
     children?: JSX.Element;
-}
+};
 
 export interface GlassTransmitLayerProps {
-    /** 当前指针是否停留在玻璃表面内。 */
     hovering: boolean;
-    /** 指针在玻璃表面内的局部坐标。 */
     pointer: { x: number; y: number };
-    /** 与宿主玻璃容器一致的圆角半径。 */
     borderRadius: number;
-    /** 可选裁切容器样式覆盖，用于非对称圆角场景。 */
     clipStyle?: ViewStyle;
     testID?: string;
 }
 
-/** 渲染深色模式玻璃专属的 160px 指针跟随 `transmit` 柔光，优先走 WGSL 抖动着色器。 */
 export function GlassTransmitLayer(props: GlassTransmitLayerProps): JSX.Element {
     const lucent = useLucent();
     const shaderFailed = signal(false);
@@ -333,7 +311,13 @@ export function GlassTransmitLayer(props: GlassTransmitLayerProps): JSX.Element 
     );
 }
 
-/** Lucent 浮动毛玻璃容器，集成背景模糊、WGSL 抖动底色膜、夜间指针透光与减少透明度降级。 */
+// 玻璃渲染从底到顶拆为四层：
+// 1. 外容器承担原生 backdropFilter 与外阴影；开启 WGSL 抖动时清空 backgroundColor 并把 borderColor 设为 transparent，
+//    保留 1px 布局占位但不重复绘制未抖动的底色或边线。
+// 2. GlassDitherBackdrop 在物理像素空间施加 ±1/255 抖动，消除深色高不透明玻璃在 Direct2D 下的偏粉色带。
+// 3. GlassTransmitLayer 仅在深色且未关闭透明度时叠放 160px 指针跟随柔光。
+// 4. GlassDitherRim 盖在底色膜和透光层之上画 1px 边框与内高光，避免悬停光斑把边缘洗脏。
+// 若启用 reducedTransparency 或着色器初始化失败，自动退回实色/普通半透明底色路径。
 export function GlassSurface(props: GlassSurfaceProps): JSX.Element {
     const lucent = useLucent();
     const [own, rest] = split(props, [
@@ -417,26 +401,26 @@ export function GlassSurface(props: GlassSurfaceProps): JSX.Element {
         };
     });
 
-    const handleMouseEnter = (e: MouseEvent) => {
+    function handleMouseEnter(e: MouseEvent): void {
         if (isTransmitEnabled()) {
             pointer.set({ x: e.position.x, y: e.position.y });
             hovering.set(true);
         }
         own.onMouseEnter?.(e);
-    };
+    }
 
-    const handleMouseMove = (e: MouseEvent) => {
+    function handleMouseMove(e: MouseEvent): void {
         if (isTransmitEnabled()) {
             pointer.set({ x: e.position.x, y: e.position.y });
             if (!hovering()) hovering.set(true);
         }
         own.onMouseMove?.(e);
-    };
+    }
 
-    const handleMouseLeave = (e: MouseEvent) => {
+    function handleMouseLeave(e: MouseEvent): void {
         if (hovering()) hovering.set(false);
         own.onMouseLeave?.(e);
-    };
+    }
 
     return (
         <View
@@ -482,14 +466,11 @@ export function GlassSurface(props: GlassSurfaceProps): JSX.Element {
 
 export interface ForceDensityMarkProps {
     style: ViewStyle;
-    /** 与父容器一致的圆角半径，确保径向压痕被裁剪在圆角内部。 */
     borderRadius?: number;
-    /** 可选外层裁剪容器样式，用于覆盖非对称圆角等场景。 */
     clipStyle?: ViewStyle;
     testID?: string;
 }
 
-/** 裁剪并渲染 `useForcePress` 生成的径向 `density` 压痕；支持 GPU 抖动时仅在按压与淡出期挂载着色器。 */
 export function ForceDensityMark(props: ForceDensityMarkProps): JSX.Element {
     const lucent = useLucent();
     const shaderFailed = signal(false);
@@ -506,13 +487,14 @@ export function ForceDensityMark(props: ForceDensityMarkProps): JSX.Element {
         ...props.clipStyle,
     }));
 
-    // 仅在 `markStyle` 处于激活或 900ms 淡出阶段（带有 backgroundImage）时才挂载 Shader，闲置时不占 GPU 资源。
+    // 仅在 markStyle 处于激活或 900ms 淡出期（带有 backgroundImage）时挂载 Shader，静止态不占 GPU 纹理。
     const isMarkMounted = computed<boolean>(() => Boolean(props.style.backgroundImage));
     const useShader = computed<boolean>(
         () => isMarkMounted() && shadersAvailable() && !shaderFailed(),
     );
 
-    // 将当前生效的受力幅度（减少动态时为 0）放进 uniform 在浮点阶段乘算后再抖动，避免夜间 0.5 压半抖动步长。
+    // 受力幅度（深色 0.5 / 减少动态 0）经 uniforms.strength 在浮点阶段乘算后再施加抖动；
+    // 这里把宿主节点的 opacity 归一成 0 或 1，防止合成器在抖动完成后再乘一次 0.5 而把抖动步长压半产生色带。
     const shaderStyle = computed<ViewStyle>(() => {
         const { backgroundImage: _ignored, opacity, ...rest } = props.style;
         const normalizedOpacity = typeof opacity === "number" ? (opacity > 0 ? 1 : 0) : opacity;

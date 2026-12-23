@@ -76,7 +76,7 @@ const SHOWCASE_ICONS = [
 
 const TYPE_SPECIMENS: { token: LucentTypographyToken; sample: string; baseWeight: number }[] = [
     { token: "display", sample: "Lucent 设计系统 1234", baseWeight: 600 },
-    { token: "title1", sample: "薄荷绿与莫兰迪 2026", baseWeight: 600 },
+    { token: "title1", sample: "松烟绿与莫兰迪 2026", baseWeight: 600 },
     { token: "title2", sample: "受力反馈与透光材料 Force & Glass", baseWeight: 600 },
     { token: "title3", sample: "标题层级 Title 3 · 0123456789", baseWeight: 600 },
     {

@@ -1,5 +1,3 @@
-/** Lucent 单选框与单选分组，基于 `nsh/base` 薄封装并提供上下文联动与方向键导航。 */
-
 import {
     computed,
     context,
@@ -25,11 +23,6 @@ import {
 interface RadioGroupContextValue {
     value: Accessor<string | undefined>;
     disabled: Accessor<boolean>;
-    /**
-     * 在单选分组上下文中选中指定值并触发变更回调。
-     *
-     * @param value - 被选中单选项的值标识
-     */
     select: (value: string) => void;
 }
 
@@ -39,7 +32,7 @@ export interface RadioGroupProps {
     value?: string;
     defaultValue?: string;
     onChange?: (value: string) => void;
-    /** 排列与方向键导航轴向（默认 `"vertical"`）。 */
+    /** 排列与方向键导航轴向，默认 `"vertical"`。 */
     orientation?: "vertical" | "horizontal";
     label?: string;
     disabled?: boolean;
@@ -50,10 +43,6 @@ export interface RadioGroupProps {
     children?: JSX.Element;
 }
 
-/**
- * 渲染单选框分组容器，提供上下文联动与 WAI-ARIA 方向键导航。
- * 基于 `nsh/base` 的 `RadioGroup` 薄封装，按指定轴向排布子单选项。
- */
 export function RadioGroup(props: RadioGroupProps): JSX.Element {
     const lucent = useLucent();
     const valueState = useControllable<string | undefined>({
@@ -64,11 +53,11 @@ export function RadioGroup(props: RadioGroupProps): JSX.Element {
     const groupDisabled = computed(() => Boolean(props.disabled));
     const axis = props.orientation ?? "vertical";
 
-    const select = (next: string) => {
+    function select(next: string): void {
         if (groupDisabled()) return;
         valueState.setValue(next);
         props.onChange?.(next);
-    };
+    }
 
     return (
         <RadioGroupContext.Provider
@@ -117,10 +106,6 @@ export interface RadioProps {
     accessibilityLabel?: string;
 }
 
-/**
- * Lucent 16px 圆形单选控件，基于 `nsh/base` 的 `Radio` 薄封装。
- * 选中时从 `line-control` 边框过渡为 `accent` 填充 + `focus` 边框 + 6px `on-accent` 圆点。
- */
 export function Radio(props: RadioProps): JSX.Element {
     const lucent = useLucent();
     const group = RadioGroupContext();
@@ -138,15 +123,15 @@ export function Radio(props: RadioProps): JSX.Element {
         disabled: isDisabled,
     });
 
-    const handleSelect = (checked: boolean) => {
+    function handleSelect(checked: boolean): void {
         if (isDisabled() || !checked) return;
         if (group && props.value !== undefined) {
             group.select(props.value);
         }
         props.onChange?.(true);
-    };
+    }
 
-    // 单选圆环悬停不变底色、按压保留 shadowXs，与按压缩放分层避免过渡互相覆盖。
+    // 圆环表面、按压缩放和内部圆点各自占独立节点，避免颜色过渡、按压弹簧和圆点弹出弹簧相互覆盖 transitionProperty。
     const circleStyle = computed<ViewStyle>(() => {
         const t = lucent.theme();
         const checked = isChecked();

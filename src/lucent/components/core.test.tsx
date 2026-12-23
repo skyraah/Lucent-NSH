@@ -1,5 +1,5 @@
 import { describe, expect, open, test } from "nsh/test";
-import { BUTTON_METRICS, buttonLook } from "./Button";
+import { BUTTON_METRICS, buttonLook } from "./button/buttonStyle";
 import { badgeToneLook } from "./Badge";
 import { buildLucentTheme, LUCENT_COLORS_DARK, LUCENT_COLORS_LIGHT } from "../theme";
 
@@ -114,11 +114,11 @@ describe("Lucent Actions & Display Headless Runtime", () => {
         if (app.shows("id:card-glass-flutter-tint-shader")) {
             expect(app.shows("id:card-glass-flutter-tint-shader")).toBe(true);
         } else {
-            expect(app.viewStyle("id:card-glass")?.backgroundColor).toBe("#ffffffb8");
+            expect(app.viewStyle("id:card-glass")?.backgroundColor).toBe("#ffffff9e");
         }
         await app.press("id:ctl-tx");
         expect(app.shows("id:card-glass-flutter-tint-shader")).toBe(false);
-        expect(app.viewStyle("id:card-glass")?.backgroundColor).toBe("#f9fafaff");
+        expect(app.viewStyle("id:card-glass")?.backgroundColor).toBe("#f8f9fbff");
 
         await app.press("id:ctl-mode");
         expect(app.viewStyle("id:card-surface")?.backgroundColor).toBe("#151815ff");
