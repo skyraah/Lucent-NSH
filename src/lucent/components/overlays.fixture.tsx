@@ -25,6 +25,9 @@ function OverlaysHarness() {
     const menuOpen = signal(false);
     const popoverOpen = signal(false);
     const tooltipControlled = signal(false);
+    const expandedHint = signal(false);
+    const showAlpha = signal(true);
+    let betaOpenCount = 0;
     const checkEnabled = signal(true);
     const lastEvent = signal("none");
 
@@ -215,25 +218,48 @@ function OverlaysHarness() {
                     <Text>Slot</Text>
                 </View>
 
-                <Tooltip content="Warmup Alpha" placement="top">
-                    <View
-                        testID="btn-tip-alpha"
-                        style={{ paddingHorizontal: 10, height: 32, justifyContent: "center" }}
+                <If when={showAlpha()}>
+                    <Tooltip
+                        testID="tip-alpha"
+                        wrapperStyle={{ marginLeft: expandedHint() ? 32 : 0 }}
+                        content={
+                            expandedHint()
+                                ? "Warmup Alpha with a longer description"
+                                : "Warmup Alpha"
+                        }
+                        placement="top"
                     >
-                        <Text>Alpha</Text>
-                    </View>
-                </Tooltip>
-
-                <Tooltip content="Warmup Beta" placement="top">
+                        <View
+                            testID="btn-tip-alpha"
+                            onPress={() => expandedHint.set(!expandedHint())}
+                            style={{ paddingHorizontal: 10, height: 32, justifyContent: "center" }}
+                        >
+                            <Text>Alpha</Text>
+                        </View>
+                    </Tooltip>
+                </If>
+                <Tooltip
+                    testID="tip-beta"
+                    onOpen={() => lastEvent.set("beta-open-" + ++betaOpenCount)}
+                    content="Warmup Beta"
+                    shortcut="Ctrl B"
+                    placement="bottom"
+                >
                     <View
                         testID="btn-tip-beta"
+                        onPress={() => showAlpha.set(false)}
                         style={{ paddingHorizontal: 10, height: 32, justifyContent: "center" }}
                     >
                         <Text>Beta</Text>
                     </View>
                 </Tooltip>
 
-                <IconButton testID="btn-tip-icon" icon={Settings} label="Warmup Gamma" />
+                <IconButton
+                    testID="btn-tip-icon"
+                    icon={Settings}
+                    label="Warmup Gamma"
+                    tooltipPlacement="right"
+                />
             </View>
 
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>

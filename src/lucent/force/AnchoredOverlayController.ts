@@ -3,6 +3,7 @@ import {
     computed,
     createAnimatedValue,
     effect,
+    pixelRatio,
     signal,
     windowSize,
     type Bounds,
@@ -33,6 +34,9 @@ export interface AnchoredOverlayProps {
     open: boolean;
     /** 返回锚点元素 `ViewRef` 的访问器，用于测量同窗口绝对坐标。 */
     getAnchorRef: () => ViewRef | null | undefined;
+    /** 内容独立做尺寸过渡，定位层处理换位时的位移与淡化。 */
+    popupRef?: (ref: ViewRef) => void;
+    positionStyle?: Pick<ViewStyle, "transform" | "opacity">;
     /** 异步测量尚未返回时的后备锚点矩形，保证打开首帧即可挂载定位。 */
     fallbackAnchorRect?: RectBox | null;
     placement?: Placement;
@@ -51,7 +55,12 @@ export interface AnchoredOverlayProps {
     onOpen?: () => void;
     onClose?: () => void;
     onAnchorMeasure?: (rect: RectBox) => void;
-    onPosition?: (event: { placement: Placement; bounds: Bounds; available: Size }) => void;
+    onPosition?: (event: {
+        placement: Placement;
+        bounds: Bounds;
+        available: Size;
+        anchor: RectBox | null;
+    }) => void;
     popupClass?: string | null;
     popupStyle?: StyleProp<ViewStyle>;
     testID?: string;
@@ -136,10 +145,13 @@ export class AnchoredOverlayController {
         this.overlayStyleMemo = computed<ViewStyle>(() => {
             const pos = this.positionedMemo();
             const interactive = this.props.interactive !== false && !this.closingSignal();
+            // 位置修正若跨越半像素，左右边缘会再次取整，额外的宽度提交会打断尺寸动画。
+            const scale = pixelRatio();
             return {
                 position: "absolute",
-                left: pos.left,
-                top: pos.top,
+                left: Math.round(pos.left * scale) / scale,
+                top: Math.round(pos.top * scale) / scale,
+                ...this.props.positionStyle,
                 pointerEvents: interactive ? "auto" : "none",
             };
         });
@@ -211,7 +223,10 @@ export class AnchoredOverlayController {
         const w = e.bounds.size.width;
         const h = e.bounds.size.height;
         const cur = this.popupSizeSignal();
-        if (Math.abs(cur.width - w) > 0.5 || Math.abs(cur.height - h) > 0.5) {
+        // 居中后左右边缘分别取整，实测宽度可能来回相差一个物理像素。
+        // 将它写回定位会反复触发布局，持续打断同一段动画。
+        const delta = Math.max(Math.abs(cur.width - w), Math.abs(cur.height - h));
+        if (delta > 0.5 && Math.round(delta * pixelRatio()) > 1) {
             this.popupSizeSignal.set({ width: w, height: h });
         }
     }
@@ -234,7 +249,13 @@ export class AnchoredOverlayController {
             this.closeOverlay();
         });
 
-        // 退场中途外部把 animateExit 切成 false（例如相邻 Tooltip 立即抢占）时，直接打断淡出并同步卸载。
+        // 独立追踪锚点，切换触发器时只更新坐标，不重播入场。关闭后丢弃未返回的测量。
+        effect(() => {
+            if (this.props.open) this.runMeasure();
+            else this.measureSeq++;
+        });
+
+        // 退场中途外部把 animateExit 切成 false 时，直接打断淡出并同步卸载。
         effect(() => {
             if (this.closingSignal() && this.props.animateExit === false) {
                 this.animSeq++;
@@ -275,6 +296,7 @@ export class AnchoredOverlayController {
             this.parentTree?.registerDescendant(this.nodeId, rect);
             if (pos.bounds.size.width > 0 || pos.bounds.size.height > 0) {
                 this.props.onPosition?.({
+                    anchor: this.anchorRectSignal() ?? this.props.fallbackAnchorRect ?? null,
                     placement: pos.placement,
                     bounds: pos.bounds,
                     available: pos.available,
@@ -283,6 +305,7 @@ export class AnchoredOverlayController {
         });
 
         cleanup(() => {
+            this.measureSeq++;
             this.animSeq++;
             this.clearExitTimer();
             this.parentTree?.registerDescendant(this.nodeId, null);
@@ -306,12 +329,12 @@ export class AnchoredOverlayController {
     }
 
     private runMeasure(): void {
+        const seq = ++this.measureSeq;
         const ref = this.props.getAnchorRef();
         if (!ref) {
             this.anchorReadySignal.set(true);
             return;
         }
-        const seq = ++this.measureSeq;
         void ref.measure().then((m) => {
             if (seq !== this.measureSeq) return;
             if (m) {
@@ -365,7 +388,6 @@ export class AnchoredOverlayController {
             this.progress.set(0);
             this.anchorReadySignal.set(Boolean(this.props.fallbackAnchorRect));
         }
-        this.runMeasure();
 
         // 若在退场动画中途被重新打开，直接从当前 progress 反向拉回 1，避免闪烁回零点。
         if (wasMounted && wasClosing) {

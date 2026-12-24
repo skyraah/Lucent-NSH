@@ -13,7 +13,7 @@ export {
     type SubmenuProps,
 } from "./menu";
 export { Popover, type PopoverProps } from "./Popover";
-export { Tooltip, type TooltipProps } from "./Tooltip";
+export { Tooltip, type TooltipProps } from "./tooltip";
 export {
     Toast,
     Toaster,

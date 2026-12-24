@@ -281,7 +281,145 @@ describe("Lucent Overlays", () => {
         expect(visibleWarmupTips()).toEqual([]);
     });
 
-    test("Tooltip keeps 150ms exit fade when leaving into blank space, but cuts exit immediately when switching across a gap", async () => {
+    test("Tooltip follows its trigger and resizes for changing text and shortcuts", async () => {
+        const app = await open("./overlays.fixture.tsx", {
+            platform: "windows",
+            width: 960,
+            height: 640,
+            clock: {},
+        });
+        app.clock!.pause();
+        await app.hover("id:btn-tip-alpha");
+        await app.clock!.runFor(800);
+        const alpha = app.layout("id:tip-alpha")!;
+        await app.press("id:btn-tip-alpha");
+        await app.clock!.runFor(300);
+        const wide = app.layout("id:tip-alpha")!;
+        expect(wide.width).toBeGreaterThan(alpha.width);
+        const moved = app.layout("id:btn-tip-alpha")!;
+        expect(moved.x + moved.width / 2).toBeGreaterThan(alpha.x + alpha.width / 2);
+        expect(Math.abs(wide.x + wide.width / 2 - moved.x - moved.width / 2)).toBeLessThan(2);
+        await app.hover("id:btn-tip-beta");
+        await app.clock!.runFor(300);
+        const beta = app.layout("id:tip-beta")!;
+        const trigger = app.layout("id:btn-tip-beta")!;
+        expect(app.texts()).toContain("Ctrl B");
+        expect(beta.width).toBeLessThan(wide.width);
+        expect(beta.y).toBeGreaterThan(trigger.y + trigger.height);
+        expect(Math.abs(beta.x + beta.width / 2 - trigger.x - trigger.width / 2)).toBeLessThan(2);
+        await app.hover("id:btn-tip-alpha");
+        await app.clock!.runFor(300);
+        expect(app.texts()).not.toContain("Ctrl B");
+        expect(app.layout("id:tip-alpha")!.width).toBe(wide.width);
+
+        await app.press("id:btn-tip-alpha");
+        await app.clock!.runFor(300);
+        expect(app.layout("id:tip-alpha")!.width).toBe(alpha.width);
+        expect(app.layout("id:tip-alpha")!.x).toBe(alpha.x);
+    });
+
+    test("Tooltip transfers the bubble when its original trigger unmounts without reopening", async () => {
+        const app = await open("./overlays.fixture.tsx", {
+            platform: "windows",
+            width: 960,
+            height: 640,
+            clock: {},
+        });
+        const clock = app.clock!;
+        clock.pause();
+        await app.hover("id:btn-tip-alpha");
+        await clock.runFor(800);
+        await app.hover("id:btn-tip-beta");
+        await clock.runFor(200);
+        expect(app.texts()).toContain("event:beta-open-1");
+
+        // Beta 仍处于悬停态，点击移除最初挂载气泡的 Alpha。
+        await app.press("id:btn-tip-beta");
+        await clock.runFor(300);
+        expect(app.shows("id:btn-tip-alpha")).toBe(false);
+        expect(app.count("id:tip-beta")).toBe(1);
+        expect(app.texts()).toContain("event:beta-open-1");
+        const tip = app.layout("id:tip-beta")!;
+        const trigger = app.layout("id:btn-tip-beta")!;
+        expect(Math.abs(tip.x + tip.width / 2 - trigger.x - trigger.width / 2)).toBeLessThan(2);
+
+        await app.hover("id:last-event");
+        await clock.runFor(220);
+        expect(app.shows("id:tip-beta")).toBe(false);
+    });
+
+    test("Tooltip crossfades text in a single bubble for 80ms", async () => {
+        const app = await open("./overlays.fixture.tsx", {
+            platform: "windows",
+            width: 960,
+            height: 640,
+            clock: {},
+        });
+        const clock = app.clock!;
+        clock.pause();
+        await app.hover("id:btn-tip-alpha");
+        await clock.runFor(800);
+        await app.press("id:btn-tip-alpha");
+        await clock.runFor(40);
+        expect(app.count("id:tip-alpha")).toBe(1);
+        expect(app.texts()).toContain("Warmup Alpha");
+        expect(app.texts()).toContain("Warmup Alpha with a longer description");
+        await clock.runFor(41);
+        expect(app.texts()).not.toContain("Warmup Alpha");
+        expect(app.texts()).toContain("Warmup Alpha with a longer description");
+    });
+
+    test("Tooltip replaces captions immediately with reduced motion", async () => {
+        const app = await open("./overlays.fixture.tsx", {
+            platform: "windows",
+            width: 960,
+            height: 640,
+            clock: {},
+        });
+        const clock = app.clock!;
+        clock.pause();
+        await app.press("id:btn-toggle-motion");
+        expect(app.texts()).toContain("rm:true");
+        await app.hover("id:btn-tip-alpha");
+        await clock.runFor(800);
+        await app.hover("id:btn-tip-beta");
+        expect(app.texts().filter((t) => t.startsWith("Warmup "))).toEqual(["Warmup Beta"]);
+        expect(app.texts()).toContain("Ctrl B");
+    });
+
+    test("Tooltip retargets mid-fade without losing the latest anchor", async () => {
+        const app = await open("./overlays.fixture.tsx", {
+            platform: "windows",
+            width: 960,
+            height: 640,
+            clock: {},
+        });
+        const clock = app.clock!;
+        clock.pause();
+        await app.hover("id:btn-tip-alpha");
+        await clock.runFor(800);
+        const start = app.layout("id:tip-alpha")!;
+        await app.hover("id:btn-tip-beta");
+        await clock.runFor(25);
+        await app.hover("id:btn-tip-icon");
+        await clock.runFor(65);
+        expect(
+            app
+                .texts()
+                .filter((t) => t.startsWith("Warmup "))
+                .sort(),
+        ).toEqual(["Warmup Beta", "Warmup Gamma"]);
+        expect(app.shows("id:tip-beta")).toBe(false);
+        await app.hover("id:btn-tip-alpha");
+        await clock.runFor(350);
+        expect(app.texts().filter((t) => t.startsWith("Warmup "))).toEqual(["Warmup Alpha"]);
+        expect(app.layout("id:tip-alpha")).toEqual(start);
+        await app.hover("id:last-event");
+        await clock.runFor(220);
+        expect(app.shows("id:tip-alpha")).toBe(false);
+    });
+
+    test("Tooltip keeps the bubble across a gap and fades out when leaving into blank space", async () => {
         const app = await open("./overlays.fixture.tsx", {
             platform: "windows",
             width: 960,
@@ -305,8 +443,12 @@ describe("Lucent Overlays", () => {
         await app.clock!.runFor(40);
         expect(visibleWarmupTips()).toEqual(["Warmup Alpha"]);
 
-        // 退场中途跨缝隙移入相邻 Beta：Alpha 的退场必须被立即打断卸载，仅保留 Beta
+        // 跨过间隙时只有 Beta 的气泡，旧文字短暂保留在同一气泡内。
         await app.hover("id:btn-tip-beta");
+        expect(app.count("id:tip-beta")).toBe(1);
+        expect(app.shows("id:tip-alpha")).toBe(false);
+        expect(visibleWarmupTips().sort()).toEqual(["Warmup Alpha", "Warmup Beta"]);
+        await app.clock!.runFor(85);
         expect(visibleWarmupTips()).toEqual(["Warmup Beta"]);
 
         // 再次移出到空白区：40ms 时仍在柔和淡出，跑满 150ms 后彻底卸载

@@ -1,6 +1,6 @@
 import { split, type JSX } from "nsh";
 import { type LucideIconNode } from "../../icons";
-import { Tooltip, type TooltipProps } from "../Tooltip";
+import { Tooltip, type TooltipProps } from "../tooltip";
 import { ButtonBase } from "./ButtonBase";
 import { type ButtonProps } from "./buttonStyle";
 

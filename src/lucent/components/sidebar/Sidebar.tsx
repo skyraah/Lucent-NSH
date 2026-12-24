@@ -18,7 +18,7 @@ import {
     LUCENT_SPACING,
 } from "../../theme";
 import { createLucentScrollbarTheme } from "../Scrollbar";
-import { Tooltip } from "../Tooltip";
+import { Tooltip } from "../tooltip";
 import { SidebarController } from "./SidebarController";
 import { type SidebarProps } from "./sidebarTypes";
 

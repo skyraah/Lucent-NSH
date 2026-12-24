@@ -10,6 +10,7 @@ import {
     type JSX,
     type TextStyle,
 } from "nsh";
+import type { TooltipCoordinator, TooltipScope } from "../internal/TooltipController";
 import { resolveFontWeight, type LucentMode } from "./fonts";
 import {
     buildLucentTextStyle,
@@ -18,6 +19,8 @@ import {
     type LucentTheme,
     type LucentTypographyToken,
 } from "./tokens";
+
+export type { TooltipCoordinator } from "../internal/TooltipController";
 
 export type LucentFocusStyle = "ring" | "glow" | "custom";
 
@@ -120,24 +123,11 @@ function getDefaultContext(): LucentContextValue {
 
 const LucentContext = context<LucentContextValue | null>(null);
 
-/** 同一 Provider 内保证同时只显示一个 Tooltip，并在关闭后保留 300ms 连续悬停免延迟窗口。 */
-export interface TooltipCoordinator {
-    allocId(): number;
-    /** 声明当前气泡为唯一激活项，并立刻打断其他激活或退场中的气泡。 */
-    claim(id: number, onDisplace: () => void): void;
-    /** 释放激活态进入退场阶段，同时开启 300ms 预热窗口。 */
-    release(id: number): void;
-    /** 退场卸载后清理引用，防止后续打开其他气泡时误调已卸载实例的回调。 */
-    finishExit(id: number): void;
-    isWarm(): boolean;
-    markWarm(): void;
-}
-
 const TOOLTIP_WARMUP_MS = 300;
 
 // 除 activeId 外单独追踪 exitingId：指针快速扫过相邻触发器时，上一个气泡可能仍在 150ms 淡出期，
 // 新气泡 claim 时需要同时打断它，否则画面上会短暂并存两个气泡。
-function createTooltipCoordinator(): TooltipCoordinator {
+function createTooltipCoordinator(): TooltipScope {
     let nextId = 1;
     let activeId: number | null = null;
     let activeDisplace: (() => void) | null = null;
@@ -146,6 +136,7 @@ function createTooltipCoordinator(): TooltipCoordinator {
     let warmUntil = 0;
 
     return {
+        host: null,
         allocId() {
             return nextId++;
         },
@@ -191,16 +182,16 @@ function createTooltipCoordinator(): TooltipCoordinator {
     };
 }
 
-let defaultTooltipCoordinator: TooltipCoordinator | null = null;
+let defaultTooltipCoordinator: TooltipScope | null = null;
 
-function getDefaultTooltipCoordinator(): TooltipCoordinator {
+function getDefaultTooltipCoordinator(): TooltipScope {
     if (!defaultTooltipCoordinator) {
         defaultTooltipCoordinator = createTooltipCoordinator();
     }
     return defaultTooltipCoordinator;
 }
 
-const TooltipCoordinatorContext = context<TooltipCoordinator | null>(null);
+const TooltipCoordinatorContext = context<TooltipScope | null>(null);
 
 export interface LucentProviderProps {
     /** 初始明暗模式；省略时跟随系统 `colorScheme()`。 */
@@ -252,5 +243,10 @@ export function useLucent(): LucentContextValue {
 }
 
 export function useTooltipCoordinator(): TooltipCoordinator {
+    return useTooltipScope();
+}
+
+/** 组件内部使用。原生插槽与包裹模式共用预热窗口，只有包裹模式能接管宿主。 */
+export function useTooltipScope(): TooltipScope {
     return TooltipCoordinatorContext() ?? getDefaultTooltipCoordinator();
 }

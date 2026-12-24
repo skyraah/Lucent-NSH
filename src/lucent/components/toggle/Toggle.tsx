@@ -3,7 +3,7 @@ import { Toggle as BaseToggle } from "nsh/base";
 import { ForceDensityMark } from "../../force";
 import { Icon } from "../../icons";
 import { DISABLED_OPACITY } from "../../theme";
-import { Tooltip } from "../Tooltip";
+import { Tooltip } from "../tooltip";
 import { type ToggleProps } from "./toggleContext";
 import { ToggleController } from "./ToggleController";
 

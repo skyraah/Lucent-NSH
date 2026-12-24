@@ -290,8 +290,8 @@ export function OverlaysPage() {
             </DemoSection>
 
             <DemoSection
-                title="文字提示 Tooltip (Warm-up 预热)"
-                description="首次悬停等待 500ms 出现，之后立即移动到相邻图标会无缝显示提示。"
+                title="文字提示 Tooltip"
+                description="首次悬停 500ms 后显示提示。在相邻图标间移动，提示框会随文字伸缩，换边时淡出再淡入。"
             >
                 <DemoRow gap={lucent.theme().spacing[2]}>
                     <Tooltip content="下载资源" shortcut="Ctrl D" placement="top">

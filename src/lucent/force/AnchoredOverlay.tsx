@@ -45,6 +45,7 @@ export function AnchoredOverlay(props: AnchoredOverlayProps): JSX.Element {
             >
                 <OverlayTreeContext.Provider value={ctrl.treeCtx}>
                     <View
+                        ref={props.popupRef}
                         testID={props.testID}
                         class={props.popupClass ?? undefined}
                         onLayout={(e) => ctrl.handlePopupLayout(e)}
